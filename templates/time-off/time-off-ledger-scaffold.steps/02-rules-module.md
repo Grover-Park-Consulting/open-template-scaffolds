@@ -278,9 +278,11 @@ errHandler:
     '            sentence carrying the log reference; the macro raises it, so the person sees it in
     '            Access's own dialog, or the posting procedure receives it as 3939 and tells it.
     '            Option 2 has no log: the sentence carries Err.Description instead.
+    '            The sentence goes in strMsg, because Cleanup returns strMsg: set on the function
+    '            name, it would be overwritten with "" and the save would go through.
     lngRef = LogError(ModuleName, ProcName, Erl, booShow:=False)
-    TimeOffEntryCheck = "Not saved: the entry could not be checked. If it keeps happening, " & _
-                        "quote reference " & lngRef & "."
+    strMsg = "Not saved: the entry could not be checked. If it keeps happening, " & _
+             "quote reference " & lngRef & "."
     Resume Cleanup
     Resume
 End Function

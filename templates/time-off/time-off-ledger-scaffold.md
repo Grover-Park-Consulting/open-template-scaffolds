@@ -3,9 +3,9 @@ template: time-off-ledger-scaffold
 title: Time Off Ledger — VBA Scaffold
 domain: time-off
 type: vba-scaffold
-version: 0.7.0
+version: 0.7.1
 status: draft
-status_fingerprint: "3b49e3f521d5"
+status_fingerprint: "14b64635766b"
 implements: time-off-ledger-schema
 requires_tables:
   - tlkpTimeOffCategory
@@ -63,7 +63,7 @@ related:
 
 # Time Off Ledger — VBA Scaffold
 
-**Status last determined:** 2026-11-26.
+**Status last determined:** 2026-11-28.
 
 **Who reads this:** the AI assistant, building this alongside the developer who asked for it.
 
