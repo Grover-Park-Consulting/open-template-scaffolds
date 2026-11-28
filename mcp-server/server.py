@@ -448,6 +448,33 @@ def validate(template: str = "") -> dict:
 
 
 @mcp.tool()
+def check_vba(files: list[str] | None = None, code: str = "",
+              data_macro_functions: list[str] | None = None, template_mode: bool = False) -> dict:
+    """Check the error handling in VBA you have written, by tracing what it does.
+
+    Give the paths of `.bas` (or other text) files, or the code itself. Every procedure is
+    traced with an error at each statement that can raise one, and the result says where an
+    error would disappear, change, be answered at the wrong statement, leave a transaction
+    open, or loop. Name in `data_macro_functions` every function a Data Macro calls: each must
+    refuse the save with a sentence on every fault, and never raise. `template_mode` true
+    checks template code, which must carry no error handling of its own; false (the default)
+    checks code after the error-handling and logging steps.
+
+    The rules are `standards/error-handling.md` section 7. Run it before handing code over,
+    and fix what it finds. Returns `{ok, findings}`; each finding is `CODE: Procedure: message`.
+    Code it cannot follow is reported as B0, never passed.
+    """
+    import vba_behaviour
+    from pathlib import Path
+    parts = [code] if code else []
+    parts += [Path(f).read_text(encoding="utf-8", errors="replace") for f in files or []]
+    text = "\n".join(parts)
+    findings = vba_behaviour.check_code(text, template_mode=template_mode,
+                                        data_macro_functions=data_macro_functions or ())
+    return {"ok": not findings, "findings": findings}
+
+
+@mcp.tool()
 def check_compatibility(template: str, db_path: str) -> dict:
     """Check whether a real database already has what a template builds on.
 

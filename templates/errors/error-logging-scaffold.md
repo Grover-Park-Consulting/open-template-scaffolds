@@ -3,9 +3,10 @@ template: error-logging-scaffold
 title: Error Logging — VBA Scaffold
 domain: errors
 type: vba-scaffold
+error_handling_template: true
 version: 0.14.0
 status: review
-status_fingerprint: "a2513c5d5826"
+status_fingerprint: "e4431f1e85cf"
 implements: error-logging-schema
 requires_tables:
   - tblErrorLog

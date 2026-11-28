@@ -3,9 +3,10 @@ template: error-logging-schema
 title: Error Logging — Table Schema
 domain: errors
 type: table-schema
+error_handling_template: true
 version: 0.4.0
 status: review
-status_fingerprint: 32a7e75c5b17
+status_fingerprint: "f1db5a476bd3"
 platform_facts: [target-file, sql-insert-truncation]
 steps: [01-checks, 02-tables, 03-run-the-checks]
 standards_layer:

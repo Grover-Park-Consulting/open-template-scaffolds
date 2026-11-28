@@ -1123,28 +1123,15 @@ def _declarations(text: str) -> dict[str, str]:
     return out
 
 
-_SHAPES = ("reporting", "propagating", "answering", "refusing", "guarded")
-
-
-def _handler_shape_errors(text: str) -> list[str]:
-    """VS7: every errHandler in a scaffold's code names its shape from error-handling.md's table
-    in its first comment, so 'standard errHandler block' cannot stand for two different shapes."""
-    errors = []
-    for blk in re.findall(r"```vba\n(.*?)```", text, re.S):
-        proc = "?"
-        lines = blk.splitlines()
-        for i, ln in enumerate(lines):
-            m = _DECL_RE.match(ln)
-            if m:
-                proc = m.group(1)
-            if ln.strip() == "errHandler:":
-                nxt = next((l.strip() for l in lines[i + 1:] if l.strip()), "")
-                nxt = re.sub(r"^\d+\s+", "", nxt)
-                if not (nxt.startswith("'") and "error-handling.md" in nxt
-                        and any(f"{s} shape" in nxt for s in _SHAPES)):
-                    errors.append(f"VS7: '{proc}' handler does not name its shape from "
-                                  "error-handling.md's table in its first comment")
-    return errors
+def _error_handling_errors(front: dict, text: str) -> list[str]:
+    """EH: the behaviour and layout checks of error-handling.md section 7.1, over every vba block
+    in the master and its steps. A template about error handling itself is exempt, except from
+    the GoSub ban."""
+    import vba_behaviour
+    found = vba_behaviour.check_template_text(text, front.get("data_macro_functions") or ())
+    if front.get("error_handling_template") is True:
+        found = [f for f in found if f.startswith("L4")]
+    return ["EH " + f for f in found]
 
 
 def _design_declaration_errors(front: dict, steps: list[dict]) -> list[str]:
@@ -1213,7 +1200,7 @@ def validate_steps(path: Path, front: dict, body: str, steps: list[dict]) -> lis
             errors.append(f"ST1: {folder.name}/{f.name} is not listed under steps")
     if str(front.get("type", "")) == "vba-scaffold":
         errors += _design_declaration_errors(front, steps)
-        errors += _handler_shape_errors("\n".join(s["body"] for s in steps if s["path"]))
+    errors += _error_handling_errors(front, body + "\n" + "\n".join(s["body"] for s in steps if s["path"]))
     errors += _form_checks_errors(front, steps)
     facts, _ = read_platform_facts()
     for fid in front.get("platform_facts") or []:

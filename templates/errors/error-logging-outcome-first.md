@@ -3,9 +3,10 @@ template: error-logging-outcome-first
 title: Error Logging — outcome-first method
 domain: errors
 type: outcome-first
+error_handling_template: true
 version: 0.4.0
 status: stable
-status_fingerprint: "17c8e8ed23bc"
+status_fingerprint: "c928b3a85763"
 implements: error-logging-schema
 platform_facts: [target-file, sql-insert-truncation, host-helper-reuse, recordset-append-crash]
 steps: [01-checks, 02-tables, 03-code, 04-run-the-checks]

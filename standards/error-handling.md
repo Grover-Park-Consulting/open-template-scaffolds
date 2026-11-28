@@ -315,24 +315,44 @@ a developer's own logger is taken as it is.
 
 ## 7. Validation
 
-Error handling carries its own checks. `validate` runs the first set on every template; the build
-runs the second on the code it writes; the checklist runs the third on a check copy.
+Error handling carries its own checks: traced behaviour and layout (7.1, 7.2) on every template
+and on the code a run writes, the build's own reading (7.3), and proofs on a check copy (7.4).
 
-### 7.1 `validate`, on template code
+### 7.1 Behaviour, traced
 
-1. Every `On Error Resume Next` is followed by the statement it covers, the capture line, and
-   `On Error GoTo 0` (4.1). Nowhere else, except `Cleanup:` blocks and the logger.
-2. Every planned trap's `Select Case` ends with a `Case Else` that raises the captured error
-   unchanged.
-3. Every planned case names a `DbErr` member listed in `known-errors.md`; no bare error number.
-4. Template code has no error handling of its own: no `errHandler:`, no logger call, no error
-   message box.
-5. Every function a template's Data Macro documents call has the 4.3 form: its return is assigned
-   once, at `Done:`, and its trap assigns only the refusal variable.
+`validate` (on template code) and the `check_vba` tool (on code a run writes) trace every procedure
+with an error at each statement that can raise one, planned and unplanned, and judge where it goes.
+A form other than section 4's passes when it behaves the same.
 
-### 7.2 The build, on the code it writes
+| Code | Every error at every statement |
+|---|---|
+| B1 | **Disappears nowhere.** An unplanned error ends in a raise to the caller, or in a handler the error-handling step added |
+| B2 | **Leaves as itself.** An error passed on keeps its number |
+| B3 | **Is answered where it was planned.** A planned case answers only the statement its trap covers |
+| B4 | **Never escapes a function a Data Macro calls.** It returns a value on every fault, never raises, and a refusal function returns a non-empty sentence |
+| B5 | **Leaves no transaction open.** Every fault path after `BeginTrans` rolls back first |
+| B6 | **Does not loop.** No handler retries the failing statement with a bare `Resume` |
 
-Read every procedure before handing the code over:
+Code the tracer cannot follow is reported as B0, never passed. Keep generated code within what it
+follows: no `GoSub`, no `Resume` outside a handler.
+
+### 7.2 Layout
+
+| Code | Rule |
+|---|---|
+| L1 | A planned case names its error through a `DbErr` member listed in `known-errors.md`; no bare number |
+| L2 | Template code carries no error handler, logger call or error message box of its own |
+| L3 | A deliberate raise uses a named constant in the stop (513–999) or refusal (1000–1999) range |
+| L4 | **`GoSub` is never used**, for error handling or anything else. A developer's own code is theirs |
+
+A template names the functions its Data Macros call in its front matter (`data_macro_functions`),
+and a template about error handling itself sets `error_handling_template: true`, which exempts it
+from everything here but L4.
+
+### 7.3 The build, on the code it writes
+
+Run `check_vba` over every file before handing it over, naming the functions a Data Macro calls,
+and fix what it finds. Then read every procedure:
 
 1. Its role (5.1) is stated in the design spec, and its handler matches the role.
 2. Every handler sits behind a `Cleanup:` that releases what the procedure opened.
@@ -340,7 +360,7 @@ Read every procedure before handing the code over:
    trap, never in a propagating one.
 4. Line numbers appear only where chosen, and only where a handler reports.
 
-### 7.3 The proofs, on a check copy
+### 7.4 The proofs, on a check copy
 
 The method adds these to every template's checklist; no template writes its own.
 
@@ -362,7 +382,7 @@ standard must keep them, in your own words and names:
 3. A function a Data Macro calls returns a sentence to refuse a save, and never raises.
 
 Everything else is yours: the choices you ask, the handlers, the logger, the messages, the line
-numbers. Where you change the forms in section 4, change the `validate` checks in 7.1 with them.
+numbers. Where you change the forms in section 4, change the checks in 7.1 and 7.2 with them.
 
 **To the AI generating code,** from here on.
 

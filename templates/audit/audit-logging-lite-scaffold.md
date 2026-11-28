@@ -3,9 +3,10 @@ template: audit-logging-lite-scaffold
 title: Access Audit Logging (Lite) — VBA Scaffold
 domain: audit
 type: vba-scaffold
+data_macro_functions: [BackupLongTextFieldsDM]
 version: 0.24.0
 status: review
-status_fingerprint: "bb2d193c5159"
+status_fingerprint: "3d2cf30a3172"
 implements: audit-logging-lite-schema
 requires_tables:
   - tblAuditLog
