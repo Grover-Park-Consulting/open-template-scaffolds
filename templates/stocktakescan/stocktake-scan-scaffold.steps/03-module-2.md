@@ -8,9 +8,9 @@ platform_facts: [mcp-module-import, mcp-line-numbers, vbe-line-continuation, dom
 
 ## Procedures, continued
 
-These complete `modStockTakeScan` from step 2. Each is a step inside `ProcessScan`'s transaction, so
-each hands its errors back to `ProcessScan` (the propagating shape) and reports nothing itself. When
-they are written, import the whole module.
+These complete `modStockTakeScan` from step 2. Each is a step inside `ProcessScan`'s transaction:
+it plans for nothing itself, so an error passes on to `ProcessScan`, which rolls back. When they are
+written, import the whole module.
 
 ### DetectDuplicateScan — `Private Function` → `Boolean`
 
@@ -18,21 +18,14 @@ they are written, import the whole module.
 Private Function DetectDuplicateScan(ByVal lngCountID As Long, _
                                      ByVal lngScanQuantity As Long, _
                                      ByVal db As DAO.Database) As Boolean
-    Const ProcName As String = "DetectDuplicateScan"
     ' [SCAFFOLD] True if an existing scan on lngCountID matches this one closely enough to be
     '            the same physical item scanned twice. Called only when lngCountID <> 0 — the
     '            duplicate check does not apply to unmatched scans (Business Rule 2).
     ' [SCAFFOLD] db is the same Database object ProcessScan opened its transaction on — see
     '            EnsureCountLine's note above; the reason is the same one here.
-    Dim rst     As DAO.Recordset
-    Dim strSQL   As String
+    Dim rst       As DAO.Recordset
+    Dim strSQL    As String
     Dim lngWindow As Long
-
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
 
     ' [BUSINESS LOGIC #2] lngWindow = SystemSettings.DuplicateScanWindowSeconds (plain integer
     '            seconds — not the [percent*1000] convention used elsewhere in SystemSettings).
@@ -45,22 +38,7 @@ Private Function DetectDuplicateScan(ByVal lngCountID As Long, _
     strSQL = vbNullString
     Set rst = db.OpenRecordset(strSQL, dbOpenSnapshot)
     DetectDuplicateScan = Not rst.EOF
-
-Cleanup:
-    On Error Resume Next
-    If Not rst Is Nothing Then rst.Close
-    Set rst = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step inside ProcessScan's
-    '            transaction. Copy Err first, release only what this procedure opened, and
-    '            hand the error back, so ProcessScan rolls back instead of committing.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Set rst = Nothing
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
+    rst.Close
 End Function
 ```
 
@@ -72,19 +50,12 @@ Private Function RecordScan(ByVal lngSessionID As Long, _
                             ByVal strScanCode As String, _
                             ByVal lngScanQuantity As Long, _
                             ByVal db As DAO.Database) As Long
-    Const ProcName As String = "RecordScan"
     ' [SCAFFOLD] Insert one StockTakeScan row; return the new StockTakeScanID.
     '            lngCountID = 0 for an unmatched scan (no count line). lngSessionID is stored on
     '            every scan, so an unmatched scan still belongs to its session.
     ' [SCAFFOLD] db is the same Database object ProcessScan opened its transaction on — passed on
     '            to DetectDuplicateScan below rather than let it open its own CurrentDb.
     Dim lngScanStatusID As Long
-
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
 
     ' [BUSINESS LOGIC #2] resolve the status: Unmatched when there is no count line, else
     '            Duplicate when DetectDuplicateScan says so, else Valid. A duplicate is still
@@ -106,19 +77,6 @@ Private Function RecordScan(ByVal lngSessionID As Long, _
     '            this signature (or resolve it inside the function) before writing the insert.
     '            StockTakeSessionID = lngSessionID; ScannedOn = Now(); ScanStatusID = lngScanStatusID.
     ' >>> insert the scan row, per query-style.md; set RecordScan = new StockTakeScanID <<<
-
-Cleanup:
-    On Error Resume Next
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step inside ProcessScan's
-    '            transaction. Copy Err first, release only what this procedure opened, and
-    '            hand the error back, so ProcessScan rolls back instead of committing.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Function
 ```
 
@@ -126,15 +84,8 @@ End Function
 
 ```vba
 Private Sub RefreshCountRollup(ByVal lngCountID As Long, ByVal db As DAO.Database)
-    Const ProcName As String = "RefreshCountRollup"
     ' [SCAFFOLD] Recompute the stored rollup for one count line.
     Dim rst As DAO.Recordset
-
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
 
     ' [BUSINESS LOGIC #3] StockTakeCount.CountedQuantity = SUM(StockTakeScan.ScanQuantity) for
     '            lngCountID, counting only scans where ScanStatusID = scanStatusValid — a scan
@@ -158,25 +109,8 @@ Private Sub RefreshCountRollup(ByVal lngCountID As Long, ByVal db As DAO.Databas
     '            CountedQuantity runs exactly one scan behind for the life of the session. Nothing is
     '            raised and nothing is logged. See _materialization.md, "A domain function cannot see
     '            the work of the transaction it is called inside," for the measured behaviour and the
-    '            general rule, and error-handling.md's "Transaction guard" for where db comes
-    '            from.
-    ' >>> SELECT SUM(...) into a snapshot recordset on db, then the UPDATE — both per query-style.md <<<
-
-Cleanup:
-    On Error Resume Next
-    If Not rst Is Nothing Then rst.Close
-    Set rst = Nothing
-    Exit Sub
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step inside ProcessScan's
-    '            transaction. Copy Err first, release only what this procedure opened, and
-    '            hand the error back, so ProcessScan rolls back instead of committing.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Set rst = Nothing
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
+    '            general rule, and error-handling.md 4.2 for where db comes from.
+    ' >>> SELECT SUM(...) into a snapshot recordset on db, close it, then the UPDATE — both per query-style.md <<<
 End Sub
 ```
 
@@ -184,7 +118,6 @@ End Sub
 
 ```vba
 Private Sub EvaluateVariance(ByVal lngCountID As Long, ByVal db As DAO.Database)
-    Const ProcName As String = "EvaluateVariance"
     ' [SCAFFOLD] Set the remediation flag for one count line after its rollup.
     ' [SCAFFOLD] db is the same Database object the caller's transaction is open on — read the
     '            row's current CountedQuantity/ExpectedQuantity with a recordset on db, never with
@@ -192,12 +125,6 @@ Private Sub EvaluateVariance(ByVal lngCountID As Long, ByVal db As DAO.Database)
     '            the caller's own still-open transaction (ProcessScan for an ordinary scan,
     '            OpenStockTakeSession for a freshly created baseline line), and a domain function
     '            would read the last committed value instead of what that transaction just wrote.
-
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
 
     ' [BUSINESS LOGIC #7,#8] VarianceQuantity = CountedQuantity - ExpectedQuantity (signed).
     '            Compare QUANTITIES, never a fraction — do not write ExpectedQuantity into a
@@ -233,18 +160,5 @@ Private Sub EvaluateVariance(ByVal lngCountID As Long, ByVal db As DAO.Database)
     '            not record that (table template's house_assumptions); a reviewer reads the sign
     '            of VarianceQuantity instead.
     ' >>> read values, compute, update RemediationStatusID, per query-style.md <<<
-
-Cleanup:
-    On Error Resume Next
-    Exit Sub
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step inside ProcessScan's
-    '            transaction. Copy Err first, release only what this procedure opened, and
-    '            hand the error back, so ProcessScan rolls back instead of committing.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Sub
 ```

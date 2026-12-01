@@ -44,7 +44,7 @@ The rules below bind that code.
 - **A single scan's writes need to be atomic (see the corresponding line under *The same behavior
   every time* and check 14).** This template names no mechanism for it, for the same reason it names
   no mechanism for anything else — see *Intent*. The direct way to get it in Access/DAO is the
-  transaction guard `error-handling.md` documents: begin on a `Workspace`, take the `Database` you
+  transaction form in `error-handling.md` 4.2: begin on a `Workspace`, take the `Database` you
   read and write through from that same `Workspace` (`ws.Databases(0)`), and
   wrap one scan's writes and reads in it. **If you use a transaction, a read that needs to see this
   scan's own work is a recordset on the same `Database` object, never a domain function** (fact

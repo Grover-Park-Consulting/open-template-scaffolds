@@ -85,7 +85,7 @@ The rule of thumb: **parameterize or safely delimit values; concatenate only str
   query does not cover): declare them in a `PARAMETERS` clause on a temporary QueryDef and set them by
   name. The values never enter the SQL text, so nothing needs delimiting or quote-doubling, and the
   engine checks each value against its declared type. Take `db` from the transaction's workspace when
-  there is one (`error-handling.md`, *Transaction guard*).
+  there is one (`error-handling.md` 4.2).
 
   ```vba
   ' Adapted from AccessCodeLib (access-codelib.net), data/dao/DaoHandler.cls, BSD 3-Clause License.

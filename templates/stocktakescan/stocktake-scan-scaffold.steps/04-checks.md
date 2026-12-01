@@ -83,14 +83,6 @@ Seven things follow from this being procedure skeletons rather than an open rout
   its entry records that decision and names whose it was.
 
 - **Check 14 ("a scan that fails partway through leaves nothing behind") is also where the
-  error-handling proofs run** (`error-handling.md`, *Proving the shapes*). Run both halves and
-  record them under check 14; the list itself stays the fourteen it already is.
-  - **A refusal.** Call `ProcessScan` with a `StockTakeSessionID` that does not exist. The scan
-    insert is refused (a missing related record), so `ProcessScan` returns "Not recorded: " and the
-    engine's sentence, nothing is logged, and the scan count is unchanged before and after.
-  - **A fault in a step.** Add one line at the top of `RefreshCountRollup`,
-    `Err.Raise vbObjectError + 513, "check 14", "Forced failure"`, run one ordinary scan, then remove
-    the line. Expect exactly one log entry, whose source reads
-    `modStockTakeScan.RefreshCountRollup->check 14`; a returned sentence carrying that entry's
-    reference; no message box; and the scan count, rollup and flag unchanged. Where the host's own
-    error handler is in use, record the number of entries it made: a result, not a target.
+  error-handling proofs run** (`error-handling.md` 7.4), with `RefreshCountRollup` as the step
+  whose fault is forced. Record them under check 14; the list itself stays the fourteen it already
+  is. Where error handling was chosen, `ProcessScan` returns its sentence and shows no message box.

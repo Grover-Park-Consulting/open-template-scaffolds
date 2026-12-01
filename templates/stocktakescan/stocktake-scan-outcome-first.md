@@ -5,7 +5,7 @@ domain: stocktakescan
 type: outcome-first
 version: 0.7.3
 status: stable
-status_fingerprint: 172c5807f6e0
+status_fingerprint: "ceeaac3f3535"
 extends: Northwind (Access Developer Edition)
 requires_tables:
   - Products
@@ -363,7 +363,7 @@ developer's own library, not committed here.*
 
 - **Batch / session transaction** — widen the per-scan atomicity this template already requires (see
   *The same behavior every time* and check 14) to cover a whole counting session's scans in one
-  transaction instead (the `error-handling.md` transaction guard). This template deliberately stops
+  transaction instead (`error-handling.md` 4.2). This template deliberately stops
   at one scan — the library is *open*, so widening scope from here, if a developer wants it, is
   theirs or their own AI assistant's to build. **Taking this option changes which reads are safe:**
   with one transaction per session, every scan after the first reads scan rows and count lines that

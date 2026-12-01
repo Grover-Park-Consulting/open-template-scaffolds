@@ -3,9 +3,9 @@ template: stocktake-scan-scaffold
 title: Scanned Stocktake — Scan-Processing VBA Scaffold
 domain: stocktakescan
 type: vba-scaffold
-version: 0.14.0
+version: 0.15.0
 status: review
-status_fingerprint: "c275f8310719"
+status_fingerprint: "b6f8a79301da"
 extends: Northwind (Access Developer Edition)
 implements: stocktake-schema
 requires_tables:
@@ -48,7 +48,7 @@ related:
 
 # Scanned Stocktake — Scan-Processing VBA Scaffold
 
-**Status last determined:** 2026-11-26.
+**Status last determined:** 2026-12-01.
 
 **Who reads this:** the AI assistant, building this alongside the developer who asked for it.
 
@@ -58,15 +58,15 @@ related:
 
 Realize the scan-processing logic that the Northwind stocktake **table** template
 (`stocktake-schema`) defers "to the coding section." This scaffold supplies the
-**procedure skeletons** — signatures, recordset plumbing, control flow, and error-handling
-structure — for resolving a scan to a product, recording it, rolling the scans up into the stored
+**procedure skeletons** — signatures, recordset plumbing, control flow, and planned conditions —
+for resolving a scan to a product, recording it, rolling the scans up into the stored
 count, and evaluating the variance. It does **not** write the domain logic itself: each procedure
 marks where that goes, sourced from the table template's numbered **Business Rules**. House style
-(the central error logger, how SQL is written) is deferred to the standards layer.
+(error handling, how SQL is written) is deferred to the standards layer.
 
 Three layers, kept distinct throughout:
 
-- **`[SCAFFOLD]`** — structure provided here (signature, plumbing, control flow, error structure).
+- **`[SCAFFOLD]`** — structure provided here (signature, plumbing, control flow, planned conditions).
 - **`[STANDARDS]`** — house style, deferred to the standards layer (`error-handling.md`, `query-style.md`, `naming-conventions.md`).
 - **`[BUSINESS LOGIC]`** — the domain rule you fill in, sourced from the table template's Business Rules.
 
@@ -78,7 +78,6 @@ Three layers, kept distinct throughout:
 | `Products.SKUBarCode`, `Products.QuantityInPackage` | Scan resolution + package quantity |
 | `SystemSettings.DefaultAllowableShortageRate`, `SystemSettings.DefaultAllowableOverageRate` | Fallback variance rates |
 | `SystemSettings.DuplicateScanWindowSeconds` | Duplicate-scan detection window |
-| A central error logger | `error-handling.md` |
 
 ### Ask before building (build route only)
 
@@ -130,10 +129,10 @@ end (or which other tool) inserted the scan. That is a legitimate alternative to
 
 ## Standards Layer
 
-- **Error handling** — the `errHandler`/`Cleanup` structure plus the error-reporting call and
-  line-number policy come from `error-handling.md`, which ranks two options and says when each
-  fits. The `MsgBox` block shown is option 2, which needs nothing installed; a practice with its own
-  logger substitutes it at the call site, and may number lines or not.
+- **Error handling** — the code carries its planned conditions (`error-handling.md` section 4: the
+  two transactions and the duplicate count line) and no handlers. Error handling and logging are
+  added as separate steps when the developer chooses them (sections 3, 5 and 6), by each
+  procedure's role in `00-procedures`.
 - **Query style** — every `>>> ... per query-style.md <<<` marker is SQL written to the house query
   standard (aliasing, where querydefs live, formatting, safe criteria).
 - **Naming** — procedure, variable, and parameter names follow `naming-conventions.md`.
@@ -148,8 +147,8 @@ why. This is not part of the build, never a gate, and never read before this poi
 developer's own library, not committed here.*
 
 - **Batch / session transaction** — widen `ProcessScan`'s one-transaction-per-scan (built into this
-  scaffold by default) to cover a whole counting session's scans in one transaction instead (the
-  `error-handling.md` transaction guard). This template deliberately stops at one scan — the library
+  scaffold by default) to cover a whole counting session's scans in one transaction instead
+  (`error-handling.md` 4.2). This template deliberately stops at one scan — the library
   is *open*, so widening scope from here, if a developer wants it, is theirs or their own AI
   assistant's to build against the same rule this scaffold already follows. **Taking this option
   changes which reads are safe, so re-check every one of them.** With one transaction per scan,
