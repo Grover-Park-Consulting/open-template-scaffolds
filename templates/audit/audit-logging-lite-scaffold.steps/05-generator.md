@@ -67,7 +67,6 @@ Public Function Four_GenerateAllAuditDataMacros(Optional booSilent As Boolean = 
     Dim strReport As String
     Dim strOpen As String
 
-    On Error GoTo errHandler
     Set db = CurrentDb
     Set dictTables = CreateObject("Scripting.Dictionary")
     strReport = ""
@@ -85,7 +84,7 @@ Public Function Four_GenerateAllAuditDataMacros(Optional booSilent As Boolean = 
             "run is finished, not just when it starts."
         If Not booSilent Then MsgBox strReport, vbExclamation, "Close everything first"
         Four_GenerateAllAuditDataMacros = strReport
-        GoTo Cleanup
+        Exit Function
     End If
 
     ' Read configuration and group fields by table, in field order. All rows come along —
@@ -158,7 +157,7 @@ Public Function Four_GenerateAllAuditDataMacros(Optional booSilent As Boolean = 
             "of this module. Nothing has been changed."
         If Not booSilent Then MsgBox strReport, vbExclamation, "Nothing to build"
         Four_GenerateAllAuditDataMacros = strReport
-        GoTo Cleanup
+        Exit Function
     End If
 
     strTempPath = Environ("TEMP") & "\"
@@ -206,22 +205,6 @@ Public Function Four_GenerateAllAuditDataMacros(Optional booSilent As Boolean = 
 
     If Not booSilent Then MsgBox strSummary, IIf(lngFailCount > 0, vbExclamation, vbInformation)
     Four_GenerateAllAuditDataMacros = strReport
-
-Cleanup:
-    Set fldLive = Nothing
-    Set rst = Nothing
-    Set db = Nothing
-    Set dictTables = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    Four_GenerateAllAuditDataMacros = strReport & "ERROR: " & Err.Number & " - " & Err.Description
-    If Not booSilent Then MsgBox "Error: " & Err.Number & " - " & Err.Description, vbCritical
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -258,33 +241,21 @@ Public Function MacroBackupIsOurs(strBackupPath As String) As Boolean
     '            Matched on AuditMacroMarker, the part before the version, so a set
     '            written by an earlier release is still recognised as ours. Matched
     '            case-sensitively, because a mark is exact and a near miss is not our work.
-    ' [STANDARDS - error-handling.md] answering shape: a backup that is missing or cannot be
-    '            read is "not ours", and every caller then keeps the macros, which is the safe way
-    '            to be wrong. No line numbers: nothing here reports where it failed.
+    ' [STANDARDS - error-handling.md 5.1] an answer: a backup that is missing is "not ours",
+    '            and every caller then keeps the macros, which is the safe way to be wrong. Where
+    '            error handling is chosen, its answering handler gives the same False for a backup
+    '            that cannot be read.
     Dim fso As Object                 ' Scripting.FileSystemObject, late-bound
     Dim tsBackup As Object
     Dim strContent As String
 
-    On Error GoTo errHandler
-    If Len(Dir$(strBackupPath)) = 0 Then GoTo Cleanup     ' tested first: no error needed
+    If Len(Dir$(strBackupPath)) = 0 Then Exit Function     ' tested first: no error needed
     Set fso = CreateObject("Scripting.FileSystemObject")
     ' 1 = ForReading, -1 = TristateTrue (Unicode) — SaveAsText writes UTF-16.
     Set tsBackup = fso.OpenTextFile(strBackupPath, 1, False, -1)
     strContent = tsBackup.ReadAll
+    tsBackup.Close
     MacroBackupIsOurs = (InStr(1, strContent, AuditMacroMarker, vbBinaryCompare) > 0)
-
-Cleanup:
-    On Error Resume Next
-    If Not tsBackup Is Nothing Then tsBackup.Close
-    Set tsBackup = Nothing
-    Set fso = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] answering shape
-    MacroBackupIsOurs = False
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -316,7 +287,6 @@ Public Function RemoveDataMacrosForTable(ByVal strTableName As String) As String
     Dim fso As Object
     Dim txtFile As Object
 
-    On Error GoTo errHandler
     Set db = CurrentDb
 
     Set rstCheck = db.OpenRecordset( _
@@ -328,7 +298,7 @@ Public Function RemoveDataMacrosForTable(ByVal strTableName As String) As String
 
     If Not booHasMacros Then
         RemoveDataMacrosForTable = "SKIPPED - " & strTableName & " carries no Data Macros"
-        GoTo Cleanup
+        Exit Function
     End If
 
     strBackupFolder = CurrentProject.Path & "\DataMacroBackups\"
@@ -343,7 +313,7 @@ Public Function RemoveDataMacrosForTable(ByVal strTableName As String) As String
         RemoveDataMacrosForTable = "SKIPPED - " & strTableName & _
             "'s Data Macros are not this generator's own work (backed up to " & strBackupPath & _
             " and left in place)"
-        GoTo Cleanup
+        Exit Function
     End If
 
     strEmptyPath = Environ("TEMP") & "\" & strTableName & "_EmptyDataMacros.xml"
@@ -360,21 +330,5 @@ Public Function RemoveDataMacrosForTable(ByVal strTableName As String) As String
     fso.DeleteFile strEmptyPath
 
     RemoveDataMacrosForTable = "OK - Data Macros removed from " & strTableName & " (backed up to " & strBackupPath & ")"
-
-Cleanup:
-    On Error Resume Next
-    Set rstCheck = Nothing
-    Set txtFile = Nothing
-    Set fso = Nothing
-    Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    RemoveDataMacrosForTable = "ERROR: " & Err.Number & " - " & Err.Description
-    Resume Cleanup
-    Resume
 End Function
 ```

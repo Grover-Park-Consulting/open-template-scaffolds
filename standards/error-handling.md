@@ -209,7 +209,8 @@ State each procedure's role and handler in the design spec.
    `On Error GoTo errHandler`.
 3. Add the `Cleanup:` block, releasing what the procedure opened, and the handler, at the end.
    `On Error Resume Next` is allowed at the top of `Cleanup:`, so releasing can never raise.
-4. Add `Const ProcName` and, once per module, `Private Const ModuleName`.
+4. Add `Const ProcName` and, once per module where the module doesn't already have one,
+   `Private Const ModuleName`.
 
 ### 5.3 The handlers
 

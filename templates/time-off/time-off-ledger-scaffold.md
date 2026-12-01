@@ -4,9 +4,9 @@ title: Time Off Ledger — VBA Scaffold
 domain: time-off
 type: vba-scaffold
 data_macro_functions: [TimeOffEntryCheck]
-version: 0.8.0
+version: 0.8.1
 status: review
-status_fingerprint: "a36e43f250a7"
+status_fingerprint: "ca52a4d84995"
 implements: time-off-ledger-schema
 requires_tables:
   - tlkpTimeOffCategory

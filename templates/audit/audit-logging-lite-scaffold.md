@@ -3,10 +3,10 @@ template: audit-logging-lite-scaffold
 title: Access Audit Logging (Lite) — VBA Scaffold
 domain: audit
 type: vba-scaffold
-data_macro_functions: [BackupLongTextFieldsDM]
-version: 0.24.0
+data_macro_functions: [BackupLongTextFieldsDM, AuditUser]
+version: 0.25.0
 status: review
-status_fingerprint: "3d2cf30a3172"
+status_fingerprint: "64eee5d4c187"
 implements: audit-logging-lite-schema
 requires_tables:
   - tblAuditLog
@@ -151,7 +151,7 @@ warnings:
 
 # Access Audit Logging (Lite) — VBA Scaffold
 
-**Status last determined:** 2026-11-26.
+**Status last determined:** 2026-12-01.
 
 ## Contents
 
@@ -246,8 +246,7 @@ Three layers, kept distinct throughout:
 
 - **`[SCAFFOLD]`** — the working structure provided here.
 - **`[STANDARDS]`** — house style, deferred to the standards layer (`error-handling.md`,
-  `query-style.md`, `naming-conventions.md`). The error blocks below use the dependency-free
-  `MsgBox` default; substitute your house logger per `error-handling.md`.
+  `query-style.md`, `naming-conventions.md`).
 - **`[BUSINESS LOGIC]`** — the audit-scope decisions you must make: the scan boundary, set in
   `AuditScopeMode` and read by `IsAuditCandidateTable`, and the `IsAuditable` flag review in
   `tblAuditLogConfig` after the scan.
@@ -322,10 +321,10 @@ and no other template runs it.
 
 ## Standards Layer
 
-- **Error handling** — the blocks above ship the dependency-free `MsgBox` default; substitute
-  your house pattern per `error-handling.md`. **This is a question, not a default** — see
-  *Before you write the modules*, which is where it gets asked. One deliberate exception is
-  annotated in place: `BackupLongTextFieldsDM` stays quiet (it runs inside every save).
+- **Error handling** — the code carries no handlers. Error handling and logging are added as
+  separate steps when the developer chooses them (`error-handling.md` sections 3, 5 and 6), by each
+  procedure's role in `00-procedures`. The two functions a Data Macro calls, `AuditUser` and
+  `BackupLongTextFieldsDM`, have the 4.3 form whatever is chosen: they never raise.
 - **Query style** — the inline SQL kept here is from the proven source; rewrite per
   `query-style.md` if your house centralizes SQL differently.
 - **Naming conventions** — no scope test reads a table's name, apart from Access's own `MSys`

@@ -52,7 +52,6 @@ Public Function Zero_CreateSampleTables(Optional booSilent As Boolean = False) A
     Dim varPriority As Variant
     Dim lngSort As Long
 
-    On Error GoTo errHandler
     Set db = CurrentDb
 
     ' ========== tblClient ==========
@@ -271,27 +270,10 @@ CreateRelationships:
     strReport = "Sample tables created. You're on Path A (try-it-out build) — nothing in your " & _
         "own database was touched."
 
-Cleanup:
-    Set qdf = Nothing
-    Set fld = Nothing
-    Set idx = Nothing
-    Set rel = Nothing
-    Set tdf = Nothing
-    Set db = Nothing
+Finish:
     Zero_CreateSampleTables = strReport
-    ' [SCAFFOLD] One message, whatever happened — the success text or the error text, never
-    '            both. Building the report first and showing it here is what prevents that.
+    ' [SCAFFOLD] One message: the report built above.
     If Not booSilent Then MsgBox strReport, IIf(booFailed, vbCritical, vbInformation)
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    booFailed = True
-    strReport = "ERROR creating sample tables: " & Err.Number & " - " & Err.Description
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -392,7 +374,6 @@ Public Function One_CheckAuditReadiness(Optional booSilent As Boolean = False) A
     Dim strReport As String
     Dim strOpen As String
 
-    On Error GoTo errHandler
     Set db = CurrentDb
     lngProblemCount = 0
     lngGuidKeyCount = 0
@@ -412,7 +393,7 @@ Public Function One_CheckAuditReadiness(Optional booSilent As Boolean = False) A
             "run is finished, not just when it starts."
         If Not booSilent Then MsgBox strReport, vbExclamation, "Close everything first"
         One_CheckAuditReadiness = strReport
-        GoTo Cleanup
+        Exit Function
     End If
 
     For Each tdef In db.TableDefs
@@ -478,7 +459,7 @@ Public Function One_CheckAuditReadiness(Optional booSilent As Boolean = False) A
             "Nothing has been changed."
         If Not booSilent Then MsgBox strReport, vbExclamation, "Nothing is in scope"
         One_CheckAuditReadiness = strReport
-        GoTo Cleanup
+        Exit Function
     End If
 
     If lngProblemCount = 0 Then
@@ -512,21 +493,6 @@ Public Function One_CheckAuditReadiness(Optional booSilent As Boolean = False) A
 
     If Not booSilent Then MsgBox strReport, IIf(lngProblemCount = 0, vbInformation, vbExclamation)
     One_CheckAuditReadiness = strReport
-
-Cleanup:
-    Set idx = Nothing
-    Set tdef = Nothing
-    Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    One_CheckAuditReadiness = "Error checking audit readiness: " & Err.Number & " - " & Err.Description
-    If Not booSilent Then MsgBox One_CheckAuditReadiness, vbCritical
-    Resume Cleanup
-    Resume
 End Function
 ```
 

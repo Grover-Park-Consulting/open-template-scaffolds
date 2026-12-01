@@ -33,11 +33,10 @@ Public Function Two_CreateAuditTables(Optional booSilent As Boolean = False) As 
     Dim strReport As String
     Dim booFailed As Boolean
 
-    On Error GoTo errHandler
     Set db = CurrentDb
 
     ' [SCAFFOLD] The outcome text is set here, not at the end, because an "already exists"
-    '            branch jumps straight to Cleanup. The errHandler replaces it on failure.
+    '            branch jumps straight to Finish.
     strReport = "Audit tables are in place. Any that already existed were left exactly as " & _
         "they are, indexes included."
 
@@ -217,7 +216,7 @@ CreateConfig:
     Next tdf
     If Not tdf Is Nothing Then
         Debug.Print "tblAuditLogConfig already exists"
-        GoTo Cleanup
+        GoTo Finish
     End If
 
     Set tdf = db.CreateTableDef("tblAuditLogConfig")
@@ -273,25 +272,10 @@ CreateConfig:
 
     Debug.Print "tblAuditLogConfig created"
 
-Cleanup:
-    Set fld = Nothing
-    Set idx = Nothing
-    Set tdf = Nothing
-    Set db = Nothing
+Finish:
     Two_CreateAuditTables = strReport
-    ' [SCAFFOLD] One message, whatever happened — the success text or the error text, never
-    '            both. Building the report first and showing it here is what prevents that.
+    ' [SCAFFOLD] One message: the report built above.
     If Not booSilent Then MsgBox strReport, IIf(booFailed, vbCritical, vbInformation)
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    booFailed = True
-    strReport = "ERROR creating tables: " & Err.Number & " - " & Err.Description
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -360,7 +344,6 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
     Dim strReport As String
     Dim booFailed As Boolean
 
-    On Error GoTo errHandler
     Set db = CurrentDb
     lngRowCount = 0
     lngTablesInScope = 0
@@ -470,7 +453,7 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
             "  All  - every table in this file." & vbCrLf & vbCrLf & _
             "Set it to match the tables in this file and run this again. System tables " & _
             "and linked tables are left out whichever one is set."
-        GoTo Cleanup
+        GoTo Finish
     End If
 
     strReport = "Table list built: " & lngRowCount & " field row(s) written to tblAuditLogConfig." & _
@@ -487,25 +470,9 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
             "in the file where the table really lives:" & vbCrLf & strLinkedNamed
     End If
 
-Cleanup:
-    Set fldPrimaryKey = Nothing
-    Set idx = Nothing
-    Set fld = Nothing
-    Set tdef = Nothing
-    Set db = Nothing
+Finish:
     Three_PopulateConfigTable = strReport
-    ' [SCAFFOLD] One message, whatever happened — the success text or the error text, never
-    '            both. Building the report first and showing it here is what prevents that.
+    ' [SCAFFOLD] One message: the report built above.
     If Not booSilent Then MsgBox strReport, IIf(booFailed, vbCritical, vbInformation)
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    booFailed = True
-    strReport = "ERROR populating config: " & Err.Number & " - " & Err.Description
-    Resume Cleanup
-    Resume
 End Function
 ```

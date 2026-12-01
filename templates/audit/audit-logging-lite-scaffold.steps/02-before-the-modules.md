@@ -1,6 +1,6 @@
 ---
 step: 02-before-the-modules
-title: "Open the database, ask the two questions the code depends on, and write the module declarations"
+title: "Open the database, ask the question the code depends on, and write the module declarations"
 platform_facts: [open-existing-startup, mcp-module-import, mcp-line-numbers, vbe-line-continuation, vba-import-xml-entities]
 ---
 
@@ -10,36 +10,19 @@ platform_facts: [open-existing-startup, mcp-module-import, mcp-line-numbers, vbe
 
 ### Before you write the modules
 
-**To the AI assistant.** `standards/error-handling.md` requires you to ask the developer how errors
-are reported, and to ask it even when the answer looks settled. **That question is not one of this
-template's nine wizard steps and is not meant to be** — the standards file owns it. Ask it through
-the selection control before you write any of the four modules, and name it as a question this build
-added rather than folding it into the template's count. The answer changes the handler in every
-procedure you emit, so asking afterwards means writing them twice. The blocks below ship option 2
-inline; anything else means replacing the handler in all four modules, not some of them.
+**To the AI assistant.** The code below carries its planned conditions and no error handling of
+its own. Whether error handling and logging are added, and which logger, are the developer's
+choices under `standards/error-handling.md` section 3, asked before the design; they are not
+among this template's nine wizard steps. The error-handling and logging steps add them afterwards,
+by each procedure's role in `00-procedures`.
 
-**Look before you ask.** The question is the same on every build; the answers are not, and two of
-them exist only if you go and see. Open the file wizard Step 2 named and find out what is there
-before you compose the question — asking first offers three answers when there were four.
-
-**What the answers are here.** The two in `error-handling.md` — and on Path B usually a third:
-**the error handler this database already has.** A database that has been in use generally has one,
-and it is usually the right answer, because the code you are adding should fail the way the rest of
-the database already fails. Offer it by name if you find one. If it records the failure without
-telling anyone, `error-handling.md` says what to do about that.
-
-**When there is no logger at all** — none built here, none of the developer's own — options 1 and 2
-are not available, because generated code has to compile on the machine it lands on. Offer the two
-real choices: install a logger first, or use the message box now. Never quietly pick the message box
-and report it afterwards.
-
-**One procedure has its own shape whatever is chosen.** `BackupLongTextFieldsDM` runs inside every
-save, called by the data macro itself, so it takes `error-handling.md`'s refusing shape: it never
-shows anything and never raises. When the old value cannot be staged it logs quietly and returns a
-sentence, which the generated macro raises, refusing the save. The person sees that sentence in
-Access's own dialog; the record stays on screen, unsaved, and they can try again or press Esc to
-undo. A change the audit cannot record is never let through. Under option 2 the sentence carries
-`Err.Description` instead of a reference. Anything else you add to that path follows the same rule.
+**One procedure has its own form whatever is chosen.** `BackupLongTextFieldsDM` runs inside every
+save, called by the data macro itself, so it has `error-handling.md`'s form for code a Data Macro
+calls (4.3): it never shows anything and never raises. When the old value cannot be staged it
+returns a sentence, which the generated macro raises, refusing the save. The person sees that
+sentence in Access's own dialog; the record stays on screen, unsaved, and they can try again or
+press Esc to undo. A change the audit cannot record is never let through. `AuditUser`, which every
+stamping macro calls, has the same form and answers "Unknown" rather than raise.
 
 **Whose name is recorded — ask this the same way, and look first.** The template's answer is
 `AuditUser()`, which returns the Windows account name (schema Business Rule 9, and
@@ -151,28 +134,16 @@ Private Const AuditStampList As String = ""
 Public Const AuditMacroMarker      As String = "OTS-AUDIT-DATAMACRO-GENERATED"
 Public Const AuditMacroMarkerFull As String = "OTS-AUDIT-DATAMACRO-GENERATED v0.9.3"
 
-' [STANDARDS - error-handling.md] This module's own name, for its handlers, and the one stop
-' it raises on purpose (stop range).
+' [STANDARDS - error-handling.md 5.5] This module's own name, the source of the one stop it
+' raises on purpose (stop range).
 Private Const ModuleName As String = "modAddDataMacros"
 Private Const ErrScopeModeUnknown As Long = vbObjectError + 513
 ```
 
-**Every module names itself, and each copies `IsRefusal`.** Put the matching lines at the top of the
-other three modules, below `Option Explicit`, and copy `IsRefusal` from `error-handling.md`
-(*Refusals: `IsRefusal`*), unchanged and `Private`, into `modAddDataMacros`, whose entry points write
-the audit tables:
-
-```vba
-' modAuditLongText
-Private Const ModuleName As String = "modAuditLongText"
-Private Const ErrBackupRowNotFound As Long = vbObjectError + 513   ' a stop
-
-' modAuditAdmin
-Private Const ModuleName As String = "modAuditAdmin"
-
-' modAuditVerify
-Private Const ModuleName As String = "modAuditVerify"
-```
+**The code carries its planned conditions (`error-handling.md` section 4) and no error handling of
+its own.** The error-handling and logging steps add that afterwards, when the developer chose them,
+by each procedure's role as `00-procedures` states it. The other three modules need no header line
+for error handling; the error-handling step adds their `ModuleName` where it adds handlers.
 
 **To the AI assistant — before you import the module.** `AuditScopeMode` carries Step 4's answer
 and `AuditScopeList` carries the table names where that answer was a list. Set them here, in the

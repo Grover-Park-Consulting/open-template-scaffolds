@@ -31,8 +31,20 @@ Public Function AuditUser() As String
     '            empty value would block the insert (schema Business Rule 9).
     '            CurrentUser() is a named alternative — see Extra Options — but it returns
     '            "Admin" for everyone unless workgroup security is in use.
-    AuditUser = Environ$("USERNAME")
-    If Len(AuditUser) = 0 Then AuditUser = "Unknown"
+    ' [STANDARDS - error-handling.md 4.3] A Data Macro calls this inside someone's save, so it
+    '            never raises: a fault answers "Unknown", the same as an empty name.
+    Dim strUser As String
+
+    On Error GoTo NotChecked
+    strUser = Environ$("USERNAME")
+Done:
+    If Len(strUser) = 0 Then strUser = "Unknown"
+    AuditUser = strUser
+    Exit Function
+
+NotChecked:
+    strUser = "Unknown"
+    Resume Done
 End Function
 ```
 
@@ -50,13 +62,13 @@ data-macro execution error at save time.
 ```vba
 Public Function BackupLongTextFieldsDM(strTableName As String, varPKValue As Variant, _
                                        strFieldName As String) As String
-    Const ProcName As String = "BackupLongTextFieldsDM"
     ' [SCAFFOLD] Stage one Long Text field's current value before an update or delete.
     '            Called by the generated BeforeChange / BeforeDelete Data Macros, which raise
     '            whatever sentence this returns: "" lets the save go on.
-    ' [STANDARDS - error-handling.md] refusing shape: code a Data Macro calls never raises and
-    '            never shows anything. A backup that cannot be staged refuses the save, because a
-    '            change the audit cannot record is never let through.
+    ' [STANDARDS - error-handling.md 4.3] Code a Data Macro calls never raises and never shows
+    '            anything. A backup that cannot be staged refuses the save, because a change the
+    '            audit cannot record is never let through. The return is assigned in one place,
+    '            Done:, from strRefusal.
     ' [BUSINESS LOGIC — schema Business Rule 4] The key is a Variant, not a Long, for one
     '            reason: Null is the marker for "there is no prior row to copy". It is the only
     '            value that cannot be a primary key of any type, because a primary key is
@@ -69,13 +81,13 @@ Public Function BackupLongTextFieldsDM(strTableName As String, varPKValue As Var
     Dim rstOldValue As DAO.Recordset
     Dim strPKField  As String
     Dim varOldValue As Variant
-    Dim lngRef      As Long
+    Dim strRefusal  As String
 
-    On Error GoTo errHandler
+    On Error GoTo NotChecked
     Set db = CurrentDb
 
-    If strTableName = "" Then GoTo Cleanup
-    If IsNull(varPKValue) Then GoTo Cleanup   ' an insert: there is no prior value to stage
+    If strTableName = "" Then GoTo Done
+    If IsNull(varPKValue) Then GoTo Done   ' an insert: there is no prior value to stage
 
     ' Replace any earlier backup for this table/field/record. [STANDARDS - query-style.md]
     '            values as parameters; the key literal comes from BackupKeyLiteral, which
@@ -98,11 +110,12 @@ Public Function BackupLongTextFieldsDM(strTableName As String, varPKValue As Var
     ' [SCAFFOLD] A key was supplied, so the row it names has to exist — it is the row being
     '            changed or deleted, and it is locked inside this transaction. Finding nothing
     '            means the literal above did not match, so no backup can be staged, and the
-    '            After macro would log nothing for the field. That is a fault: raise it here,
-    '            where this procedure's own handler turns it into a refused save.
+    '            After macro would log nothing for the field. That refuses the save.
     If rstOldValue.EOF Then
-        Err.Raise ErrBackupRowNotFound, ModuleName & "." & ProcName, _
-            "No row found in " & strTableName & " for key " & CStr(varPKValue) & "."
+        rstOldValue.Close
+        strRefusal = "This change was not saved, because its audit record could not be written " & _
+            "(no row found in " & strTableName & " for key " & CStr(varPKValue) & ")."
+        GoTo Done
     End If
     varOldValue = rstOldValue.Fields(strFieldName).Value
     rstOldValue.Close
@@ -129,22 +142,16 @@ Public Function BackupLongTextFieldsDM(strTableName As String, varPKValue As Var
     qdf.Parameters("pBy").Value = AuditUser()
     qdf.Execute dbFailOnError
 
-Cleanup:
-    On Error Resume Next
-    If Not rstOldValue Is Nothing Then rstOldValue.Close
-    Set rstOldValue = Nothing
-    Set qdf = Nothing
-    Set db = Nothing
+Done:
+    BackupLongTextFieldsDM = strRefusal
     Exit Function
 
-errHandler:
-    ' [STANDARDS - error-handling.md] refusing shape: log quietly, return the sentence the
-    '            macro raises. Option 2 has no log: the sentence carries Err.Description instead.
-    lngRef = LogError(ModuleName, ProcName, Erl, booShow:=False)
-    BackupLongTextFieldsDM = "This change was not saved, because its audit record could not " & _
-        "be written. If it keeps happening, quote reference " & lngRef & "."
-    Resume Cleanup
-    Resume
+NotChecked:
+    ' The macro raises this sentence. The logging step adds a quiet log call here and puts the
+    ' reference in the sentence.
+    strRefusal = "This change was not saved, because its audit record could not be written (" & _
+        Err.Description & ")."
+    Resume Done
 End Function
 
 ' [BUSINESS LOGIC — schema Business Rule 4] Two literals, because the two columns are not the
@@ -233,7 +240,6 @@ Public Function BackupAndRemoveAllDataMacros(Optional strBackupPath As String = 
     Dim intMacrosRemoved As Integer
     Dim intMacrosKept As Integer
 
-    On Error GoTo errHandler
     Set db = CurrentDb
     intMacrosRemoved = 0
     intMacrosKept = 0
@@ -314,30 +320,6 @@ Public Function BackupAndRemoveAllDataMacros(Optional strBackupPath As String = 
     If Not booSilent Then MsgBox strSummary, vbInformation, "Data Macros Removed"
 
     BackupAndRemoveAllDataMacros = True
-
-Cleanup:
-    On Error Resume Next
-    ' After a failure the recordset may be open and the temporary file left; after a success
-    ' both are already gone.
-    If Not rst Is Nothing Then rst.Close
-    Set rst = Nothing
-    If Len(strTempFile) > 0 Then
-        If Len(Dir(strTempFile)) > 0 Then Kill strTempFile
-    End If
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    '            One exit for every error: an error here stops the whole run rather than
-    '            carrying on to the next table, because a failure part-way through means the
-    '            database is in a half-reset state and the developer needs to know that now.
-    '            The two skips inside the loop are decisions, not errors, and never come here.
-    If Not booSilent Then MsgBox Err.Number & " Error: " & Err.Description, vbExclamation
-    BackupAndRemoveAllDataMacros = False
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -368,9 +350,7 @@ Public Function DumpTableMacros(ByVal strTable As String) As String
     Dim strPath As String
     Dim strOut As String
 
-    On Error GoTo errHandler
-
-    strPath = Environ$("TEMP") & "\" & strTable & "_verify.xml"
+strPath = Environ$("TEMP") & "\" & strTable & "_verify.xml"
     If Dir(strPath) <> "" Then Kill strPath
 
     Application.SaveAsText acTableDataMacro, strTable, strPath
@@ -382,20 +362,6 @@ Public Function DumpTableMacros(ByVal strTable As String) As String
 
     fso.DeleteFile strPath
     DumpTableMacros = strOut
-
-Cleanup:
-    On Error Resume Next
-    Set txt = Nothing
-    Set fso = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    DumpTableMacros = "ERROR: " & Err.Number & " - " & Err.Description
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -423,9 +389,7 @@ Public Function ListMacroEvents(ByVal strTable As String) As String
     Dim lngEnd As Long
     Dim strOut As String
 
-    On Error GoTo errHandler
-
-    strXml = DumpTableMacros(strTable)
+strXml = DumpTableMacros(strTable)
     If Left(strXml, 6) = "ERROR:" Then
         ListMacroEvents = strXml
         Exit Function
@@ -439,16 +403,5 @@ Public Function ListMacroEvents(ByVal strTable As String) As String
     Loop
 
     ListMacroEvents = strTable & ": " & strOut & "(" & Len(strXml) & " chars)"
-
-Cleanup:
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    ListMacroEvents = "ERROR: " & Err.Number & " - " & Err.Description
-    Resume Cleanup
-    Resume
 End Function
 ```

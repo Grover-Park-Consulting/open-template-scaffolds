@@ -433,7 +433,6 @@ class TestGetStandards(unittest.TestCase):
 
 
 class TestValidateTool(unittest.TestCase):
-    @unittest.expectedFailure   # v2: the six scaffolds fail EH until reworked; remove when they pass
     def test_whole_library_mode(self):
         result = validate()
         self.assertTrue(result["ok"])

@@ -29,6 +29,8 @@ database's own, before this module is imported.
 Option Compare Database
 Option Explicit
 
+' [STANDARDS - error-handling.md 5.5] This module's own name: the source of the stop it raises.
+Private Const ModuleName As String = "modTimeOffPosting"
 Private Const NoteMax As Long = 255     ' the width of TimeOffEntryNote
 ' [STANDARDS - error-handling.md 5.5] A stop (the code cannot go on): a note too long reached
 '            AppendEntry. Each public procedure refuses an over-long note with a sentence before
@@ -52,7 +54,7 @@ Private Function AppendEntry(ByVal db As DAO.Database, ByVal lngEmp As Long, ByV
     Dim qd As DAO.QueryDef
 
     ' >>> If strNote is longer than the size of TimeOffEntryNote read from db.TableDefs, raise
-    '     ErrNoteTooLong with a sentence naming the limit and ModuleName & "." & ProcName as its
+    '     ErrNoteTooLong with a sentence naming the limit and ModuleName & ".AppendEntry" as its
     '     source (error-handling.md 5.5). CreateQueryDef("", a PARAMETERS ...
     '     INSERT INTO tblTimeOffEntry statement) on db; set every parameter, Null for the optional
     '     ones not given; Execute dbFailOnError; read the new key with SELECT @@IDENTITY on the same

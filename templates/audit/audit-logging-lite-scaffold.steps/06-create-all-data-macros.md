@@ -91,7 +91,6 @@ Private Function CreateAllDataMacros(strTableName As String, fieldList As Collec
     Dim strBackupFinal As String
     Dim strBackupNote As String
 
-    On Error GoTo errHandler
     Set db = CurrentDb
 
     ' Find the PK field, count auditable fields, and detect auditable Long Text
@@ -238,9 +237,9 @@ Private Function CreateAllDataMacros(strTableName As String, fieldList As Collec
     '            was replaced and earns its real name — promoted HERE, on the line after the
     '            load, and not further down. Everything below this point runs with the table
     '            already replaced, so a backup still carrying its working name past this line
-    '            would be thrown away by Cleanup while the macros it recorded were already
-    '            gone. Clearing strBackupTemp is also what tells Cleanup there is nothing left
-    '            to throw away.
+    '            would be thrown away after a failure while the macros it recorded were already
+    '            gone. Clearing strBackupTemp is also what tells the error-handling step's
+    '            release that there is nothing left to throw away (see 00-procedures).
     If Len(strBackupTemp) > 0 Then
         Name strBackupTemp As strBackupFinal
         strBackupTemp = ""
@@ -277,31 +276,5 @@ Private Function CreateAllDataMacros(strTableName As String, fieldList As Collec
 
     Debug.Print "  - " & lngMacroCount & " data macro(s) created: " & strWhatWasBuilt
     CreateAllDataMacros = "OK — " & lngMacroCount & " macro(s): " & strWhatWasBuilt & strBackupNote
-
-Cleanup:
-    ' [SCAFFOLD] A working-name export still sitting here means the load never happened — the
-    '            promotion above runs on the line straight after LoadFromText, so no failure
-    '            past that point can leave one behind. Nothing was replaced, the file records
-    '            nothing that was lost, and throwing it away is what keeps the rule that a file
-    '            in DataMacroBackups\ means a replacement happened. On the success path
-    '            strBackupTemp was cleared above and there is nothing to do.
-    If Len(strBackupTemp) > 0 Then
-        On Error Resume Next
-        Kill strBackupTemp
-    End If
-    Set rstCheck = Nothing
-    Set txtFile = Nothing
-    Set fso = Nothing
-    Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that returns its report.
-    '            A caller reads the report and does not report again. Option 1 also calls
-    '            LogError here.
-    CreateAllDataMacros = "ERROR: " & Err.Number & " - " & Err.Description
-    If Not booSilent Then MsgBox "Error creating macros for " & strTableName & ": " & Err.Number & " - " & Err.Description, vbCritical
-    Resume Cleanup
-    Resume
 End Function
 ```

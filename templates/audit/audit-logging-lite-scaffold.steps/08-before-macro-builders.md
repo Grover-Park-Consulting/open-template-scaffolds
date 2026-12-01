@@ -326,7 +326,7 @@ End Function
 ### AuditRefusalBlock — `Private Function` → `String`
 
 **Refuses the save with the sentence `BackupLongTextFieldsDM` returned, when there is one**
-(`error-handling.md`, the refusing shape). `BackupLongTextFieldsDM` returns `""` when the old value was
+(`error-handling.md` 4.3). `BackupLongTextFieldsDM` returns `""` when the old value was
 staged, so the condition passes only for a sentence. The `<>` is built from `Chr(38)`, for the same
 reason as in `GetComparisonExpression`.
 

@@ -158,7 +158,6 @@ class TestFormChecks(unittest.TestCase):
 
 
 class TestValidateLibrary(unittest.TestCase):
-    @unittest.expectedFailure   # v2: the six scaffolds fail EH until reworked; remove when they pass
     def test_live_corpus_all_pass(self):
         result = validate_library()
         self.assertTrue(result["ok"], f"live corpus failed: {result['results']}")
