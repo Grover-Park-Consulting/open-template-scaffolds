@@ -3,9 +3,9 @@ template: officiating-assignment-scaffold
 title: Officiating Assignment — Assignment & Pay VBA Scaffold
 domain: scheduling-assignment
 type: vba-scaffold
-version: 0.12.0
+version: 0.13.0
 status: review
-status_fingerprint: "c668467752f8"
+status_fingerprint: "71461d77d69c"
 implements: officiating-assignment-schema
 requires_tables:
   - tblGame
@@ -48,7 +48,7 @@ warnings:
 
 # Officiating Assignment — Assignment & Pay VBA Scaffold
 
-**Status last determined:** 2026-11-26.
+**Status last determined:** 2026-12-01.
 
 **Who reads this:** the AI assistant, building this alongside the developer who asked for it.
 
@@ -83,7 +83,7 @@ normalization, written per `query-style.md`.
 
 Three layers, kept distinct throughout:
 
-- **`[SCAFFOLD]`** — structure provided here (signature, plumbing, control flow, error structure).
+- **`[SCAFFOLD]`** — structure provided here (signature, plumbing, control flow, planned conditions).
 - **`[STANDARDS]`** — house style, deferred to the standards layer (`error-handling.md`, `query-style.md`, `naming-conventions.md`).
 - **`[BUSINESS LOGIC]`** — the domain rule you fill in, sourced from the table template's Business Rules.
 
@@ -94,7 +94,6 @@ Three layers, kept distinct throughout:
 | `officiating-assignment-schema` tables | The scaffold runs against the tables that template creates (`tblGame`/`tblOfficial`/`tblGameOfficial`, the lookups, `tblPositionRate`, `tblAppSetting`) |
 | `tblAppSetting.OfficialPhotoFolder` seed row | Read by `GetAppSetting`, `EnsurePhotoFolder`, and `SetOfficialPhoto` (Business Rule 9). **In a split database this must be an absolute shared path**, e.g. `\\server\share\OfficialPhotos\` — the schema's own seeded value is relative, which only suits a single-file database. |
 | A photo picker | The screen that calls `SetOfficialPhoto` with the file the person chose — a form concern, deferred to a `form-spec` template. |
-| A central error logger | `error-handling.md` |
 
 ### Ask before building (build route only)
 
@@ -141,10 +140,10 @@ home are both making assignments into the one back end, and that changes two thi
 
 ## Standards Layer
 
-- **Error handling** — the `errHandler`/`Cleanup` structure plus the error-reporting call and
-  line-number policy come from `error-handling.md`, which ranks three options and says when each
-  fits. The `MsgBox` block shown is option 3, which needs nothing installed; a practice with its
-  own logger substitutes it at the call site, and may number lines or not.
+- **Error handling** — the code carries its planned conditions (`error-handling.md` section 4: the
+  photo's transaction and a second assignment made first by someone else) and no handlers. Error
+  handling and logging are added as separate steps when the developer chooses them (sections 3, 5
+  and 6), by each procedure's role in `00-procedures`.
 - **Query style** — every `>>> ... per query-style.md <<<` marker is SQL written to the house
   query standard (aliasing, where querydefs live, formatting, safe criteria).
 - **Naming** — procedure, variable, and parameter names follow `naming-conventions.md`.
