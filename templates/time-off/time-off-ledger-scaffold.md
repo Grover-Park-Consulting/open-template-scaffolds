@@ -4,9 +4,9 @@ title: Time Off Ledger — VBA Scaffold
 domain: time-off
 type: vba-scaffold
 data_macro_functions: [TimeOffEntryCheck]
-version: 0.7.1
-status: draft
-status_fingerprint: "c43be6704384"
+version: 0.8.0
+status: review
+status_fingerprint: "a36e43f250a7"
 implements: time-off-ledger-schema
 requires_tables:
   - tlkpTimeOffCategory
@@ -54,17 +54,16 @@ warnings:
   - The checks, the lock and the replacement all depend on one rule about where a read comes from. A
     read that must see work a transaction has just done is made on the Database that transaction
     was begun on, never through a domain function. A build that breaks this compiles, runs, and
-    returns a wrong answer without raising anything. See the transaction guard in error-handling.md.
+    returns a wrong answer without raising anything. See error-handling.md 4.2.
   - CheckHook is empty in the delivered database and only a check copy fills it in. Delivering it
     filled in would run test code on every posting.
 related:
   - "time-off-ledger-outcome-first — the same ledger, produced by an open route in place of these skeletons. The promise is identical and each template says so. It carries the checks this one is validated against."
-  - "error-logging-scaffold — builds the shared logger these procedures call when an unexpected error occurs. Build it first if the database has none."
 ---
 
 # Time Off Ledger — VBA Scaffold
 
-**Status last determined:** 2026-11-28.
+**Status last determined:** 2026-12-01.
 
 **Who reads this:** the AI assistant, building this alongside the developer who asked for it.
 
@@ -98,7 +97,6 @@ shape), and the open-time macro for posting. This is the VBA those pieces call.
 |---|---|
 | `time-off-ledger-schema` tables | The five tables the code runs against |
 | A Data Macro on `tblTimeOffEntry` calling `TimeOffEntryCheck` | Where the checks run, on every route into the table |
-| A central error logger | `error-handling.md`; `error-logging-scaffold` builds one |
 
 **Where the database has no Data Macro on `tblTimeOffEntry`, ask before you present the design:** add
 it to this build, as `time-off-ledger-outcome-first` step 3 builds it, or leave it out, in which case
@@ -145,10 +143,11 @@ people are held to different rules.
 
 ## Standards Layer
 
-- **Error handling** — the `errHandler`/`Cleanup` structure, both shapes, the transaction guard and the
-  line-number policy come from `error-handling.md`. A function a Data Macro calls reports a refusal
-  to the macro and does not open a message box of its own. The posting procedures use the shared
-  logger, never a message box, because nothing in a posting may interrupt a person with a dialog.
+- **Error handling** — the code carries its planned conditions (`error-handling.md` section 4: the
+  transactions, refused writes, a second cancellation, and the 4.3 form for the function the Data
+  Macro calls) and no handlers. Error handling and logging are added as separate steps when the
+  developer chooses them (sections 3, 5 and 6), by each procedure's role in `00-procedures`. Nothing
+  in a posting shows a dialog: the posting procedures answer with sentences.
 - **Query style** — every `>>> ... per query-style.md <<<` marker is SQL written to the house query
   standard.
 - **Naming** — procedure, variable and parameter names follow `naming-conventions.md`.
@@ -166,7 +165,7 @@ This is not part of the build, never a gate, and never read before this point.
 - **Role-based accrual, going below zero, a stored balance, date-range entries, holidays, carry-over
   and expiry**, all named in the schema's own *Extra Options*. This scaffold builds none of them.
   Each changes which procedures read or write what, and the outcome-first checks describe the base
-  build only. Re-check every read against the transaction guard if one is taken.
+  build only. Re-check every read against `error-handling.md` 4.2 if one is taken.
 - **A schedule that posts by itself.** A Windows scheduled task opens the database, calls
   `PostDuePeriods`, and closes it. This scaffold builds what the task runs; the task is the
   developer's.

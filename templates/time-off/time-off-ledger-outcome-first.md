@@ -5,7 +5,7 @@ domain: time-off
 type: outcome-first
 version: 0.5.1
 status: stable
-status_fingerprint: "6ca3676289a3"
+status_fingerprint: "c63e95405ccd"
 implements: time-off-ledger-schema
 standards_layer:
   - audit-columns

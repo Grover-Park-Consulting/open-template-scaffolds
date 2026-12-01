@@ -8,19 +8,10 @@ platform_facts: [vba-import-xml-entities, mcp-module-import, mcp-line-numbers, d
 
 ## Procedures
 
-Each procedure shows its scope, signature and an annotated skeleton. Line numbers are deliberately
-absent (house-specific; see `error-handling.md`). Each handler is the one `error-handling.md`'s
-table gives for the procedure's role, and its first comment names it. Three shapes appear:
-
-- **Reporting shape**, for an entry point: it rolls back where it began a transaction, tells the
-  person a refusal's sentence or logs a fault, and returns a sentence. Shown in full in
-  `PostOnePeriod` and referenced thereafter as *the standard reporting handler*.
-- **Propagating shape**, for a step whose caller depends on the outcome: copy `Err` into locals,
-  local cleanup, then `Err.Raise` from the locals with `ModuleName.ProcName->` in front of the
-  source, no report. `AccrualHours` takes it, because the posting code acts on its answer.
-- **Refusing shape**, for `TimeOffEntryCheck`, which the Data Macro calls: it never raises and never
-  shows anything. It returns `""` or a sentence, and on an unexpected error it logs quietly and
-  returns a sentence carrying the reference, so the save is refused either way.
+Each procedure shows its scope, signature and an annotated skeleton. **The code carries its planned
+conditions (`error-handling.md` section 4) and no error handling of its own:** the error-handling
+and logging steps add that afterwards, when the developer chose them, by each procedure's role as
+the design spec states it. `TimeOffEntryCheck`, which the Data Macro calls, has the 4.3 form.
 
 **The module header, `modTimeOffRules`**
 
@@ -28,12 +19,10 @@ table gives for the procedure's role, and its first comment names it. Three shap
 Option Compare Database
 Option Explicit
 
-Private Const ModuleName As String = "modTimeOffRules"
-
 ' [SCAFFOLD] While ReplaceTimeOffEntry writes its two entries these hold the transaction's Database
 '            and say so, so the checks the Data Macro runs can see the corrected entry that has not
-'            been saved yet. Every posting procedure sets dbTxn after BeginTrans and clears it in
-'            Cleanup, including when the posting fails. booReplacing is set only by ReplaceTimeOffEntry.
+'            been saved yet. Every posting procedure sets dbTxn after BeginTrans and clears it on
+'            every path out, including when the posting fails. booReplacing is set only by ReplaceTimeOffEntry.
 Public dbTxn      As DAO.Database
 Public booReplacing As Boolean
 ```
@@ -135,17 +124,12 @@ End Function
 Public Function AccrualHours(ByVal lngEmp As Long, ByVal lngCat As Long, ByVal dtPeriodStart As Date, _
                              ByRef strWhy As String) As Double
     ' [SCAFFOLD] Hours earned for one period; 0 with a reason in strWhy where none can be worked out.
-    '            Nothing is ever posted as zero hours (Business Rule 3). Propagating shape.
-    Const ProcName As String = "AccrualHours"
+    '            Nothing is ever posted as zero hours (Business Rule 3).
     Dim db     As DAO.Database
     Dim vHire  As Variant
     Dim vHours As Variant
     Dim lngYears As Long
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
 
-    On Error GoTo errHandler
     strWhy = ""
     Set db = ReadDb()
 
@@ -159,20 +143,6 @@ Public Function AccrualHours(ByVal lngEmp As Long, ByVal lngCat As Long, ByVal d
     '            is typed into code. Where no row applies, strWhy names the category and the completed
     '            years, and the result stays 0.
     ' >>> SELECT TOP 1 ... ORDER BY MinYearsOfService DESC, per query-style.md <<<
-
-Cleanup:
-    Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS — error-handling.md] propagating shape: copy Err, local cleanup only, then pass it on
-    '            with this procedure named in the source.
-    '            Adapted from AccessCodeLib (access-codelib.net), data/dao/DaoHandler.cls, BSD 3-Clause License.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Set db = Nothing
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Function
 ```
 
@@ -203,28 +173,26 @@ Public Function TimeOffEntryCheck(ByVal vEmp As Variant, ByVal vCat As Variant, 
     '            sees this wording whoever posted the entry.
     '            No message box: someone is saving a row.
     '            Parameters are Variants because the macro passes Null for a column that is empty.
-    Const ProcName As String = "TimeOffEntryCheck"
-    Dim db     As DAO.Database
-    Dim rst     As DAO.Recordset
-    Dim strMsg   As String
-    Dim strReason As String
-    Dim strActive As String
-    Dim dblEffect As Double
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
+    ' [STANDARDS - error-handling.md 4.3] A Data Macro calls this inside someone's save, so it never
+    '            raises: any fault refuses the save with a sentence. The return is assigned in one
+    '            place, Done:, from strRefusal; assigned in NotChecked it would be overwritten with ""
+    '            and the save would go through.
+    Dim db         As DAO.Database
+    Dim strRefusal As String
+    Dim strReason  As String
+    Dim strActive  As String
+    Dim dblEffect  As Double
 
-    Dim lngRef As Long
-    On Error GoTo errHandler
-    If IsNull(vEmp) Or IsNull(vCat) Or IsNull(vReason) Or IsNull(vDate) Or IsNull(vHours) Then GoTo Cleanup
+    On Error GoTo NotChecked
+    If IsNull(vEmp) Or IsNull(vCat) Or IsNull(vReason) Or IsNull(vDate) Or IsNull(vHours) Then GoTo Done
     Set db = ReadDb()
 
     ' [SCAFFOLD] The lock comes before the first read, so two entries for one employee take turns.
     LockEmployee db, CLng(vEmp)
     ' >>> strReason = the reason's name, read via ScalarValue on db <<<
 
-    ' The order below is the order the build was proven in. Each refusal sets strMsg and goes to
-    ' Cleanup; the first one that applies wins.
+    ' The order below is the order the build was proven in. Each refusal sets strRefusal and goes to
+    ' Done; the first one that applies wins.
 
     ' [BUSINESS LOGIC #6] Dated after the employee's InactiveDate: refused, naming the date.
 
@@ -264,26 +232,15 @@ Public Function TimeOffEntryCheck(ByVal vEmp As Variant, ByVal vCat As Variant, 
     ' [SCAFFOLD] Every rule passed. A check copy places a competing row here.
     CheckHook "afterCheck:" & strReason
 
-Cleanup:
-    On Error Resume Next
-    If Not rst Is Nothing Then rst.Close
-    Set rst = Nothing
-    Set db = Nothing
-    TimeOffEntryCheck = strMsg
+Done:
+    TimeOffEntryCheck = strRefusal
     Exit Function
 
-errHandler:
-    ' [STANDARDS - error-handling.md] refusing shape: a Data Macro calls this, so it never
-    '            raises and never shows anything. An unexpected error refuses the save with a
-    '            sentence carrying the log reference; the macro raises it, so the person sees it in
-    '            Access's own dialog, or the posting procedure receives it as 3939 and tells it.
-    '            Option 2 has no log: the sentence carries Err.Description instead.
-    '            The sentence goes in strMsg, because Cleanup returns strMsg: set on the function
-    '            name, it would be overwritten with "" and the save would go through.
-    lngRef = LogError(ModuleName, ProcName, Erl, booShow:=False)
-    strMsg = "Not saved: the entry could not be checked. If it keeps happening, " & _
-             "quote reference " & lngRef & "."
-    Resume Cleanup
-    Resume
+NotChecked:
+    ' The macro raises this sentence, so the person sees it in Access's own dialog, or the posting
+    ' procedure receives it as DbErr.DataMacroRefusal and tells it. The logging step adds a quiet
+    ' log call here and puts the reference in the sentence.
+    strRefusal = "Not saved: the entry could not be checked (" & Err.Description & ")."
+    Resume Done
 End Function
 ```

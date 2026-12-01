@@ -8,8 +8,20 @@ platform_facts: [mcp-module-import, mcp-line-numbers, sql-insert-truncation, rec
 
 ## Procedures: the posting module
 
-The two error shapes, and *the standard reporting handler*, are described at the start of step 2;
-the handler is shown in full in `PostOnePeriod` below.
+As in step 2, the code carries its planned conditions and no error handling of its own. Two forms
+recur, both shown in full in `PostOnePeriod`:
+
+- **The transaction** (`error-handling.md` 4.2). Every posting writes inside one, and its pass-on
+  block also clears `dbTxn` and `booReplacing`: left set, they would send the Data Macro's next
+  check through a transaction that no longer exists.
+- **A refused write** (4.1 and 4.4). Each `AppendEntry` call is trapped for
+  `DbErr.DataMacroRefusal`: the transaction is rolled back and the table's own sentence is the
+  answer, after "Not posted:", "Not cancelled:" or "Not replaced:". Anything else passes on.
+
+Every public procedure here answers with a sentence and shows no dialog: nothing in a posting may
+interrupt a person. The module's planned error numbers are `DbErr.DataMacroRefusal` and
+`DbErr.DuplicateKey` (`known-errors.md`); write the `DbErr` enum holding them, or add them to the
+database's own, before this module is imported.
 
 **The module header, `modTimeOffPosting`**
 
@@ -17,15 +29,12 @@ the handler is shown in full in `PostOnePeriod` below.
 Option Compare Database
 Option Explicit
 
-Private Const ModuleName As String = "modTimeOffPosting"
-Private Const NoteMax    As Long = 255     ' the width of TimeOffEntryNote
-' [STANDARDS - error-handling.md] A refusal this module raises itself (refusal range).
-Private Const ErrNoteTooLong As Long = vbObjectError + 1000
+Private Const NoteMax As Long = 255     ' the width of TimeOffEntryNote
+' [STANDARDS - error-handling.md 5.5] A stop (the code cannot go on): a note too long reached
+'            AppendEntry. Each public procedure refuses an over-long note with a sentence before
+'            anything is written, so this is raised only where that was missed.
+Private Const ErrNoteTooLong As Long = vbObjectError + 513
 ```
-
-Copy `IsRefusal` from `error-handling.md` (*Refusals: `IsRefusal`*) into this module, unchanged
-and `Private`. It is the one list of refusals: a refusal is told to the person as a sentence and
-is not logged; anything else is a failure nobody planned for and is logged.
 
 ### AppendEntry — `Private Function` → `Long`
 
@@ -42,9 +51,9 @@ Private Function AppendEntry(ByVal db As DAO.Database, ByVal lngEmp As Long, ByV
     '            Parameters carry every value, so an apostrophe in a note needs no quoting.
     Dim qd As DAO.QueryDef
 
-    ' >>> If strNote is longer than the size of TimeOffEntryNote read from db.TableDefs, raise ErrNoteTooLong with
-    '     a sentence naming the limit, so IsRefusal treats it as a refusal (error-handling.md,
-    '     *Raising an error on purpose*). CreateQueryDef("", a PARAMETERS ...
+    ' >>> If strNote is longer than the size of TimeOffEntryNote read from db.TableDefs, raise
+    '     ErrNoteTooLong with a sentence naming the limit and ModuleName & "." & ProcName as its
+    '     source (error-handling.md 5.5). CreateQueryDef("", a PARAMETERS ...
     '     INSERT INTO tblTimeOffEntry statement) on db; set every parameter, Null for the optional
     '     ones not given; Execute dbFailOnError; read the new key with SELECT @@IDENTITY on the same
     '     db; close the QueryDef <<<
@@ -62,20 +71,23 @@ Private Function PostOnePeriod(ByVal lngEmp As Long, ByVal lngCat As Long, ByVal
     '            The employee's lock is taken before the "already there?" look and held until the
     '            entry is written, so two runs reaching one period take turns and the second finds
     '            the first one's entry. Neither reports an error.
-    Const ProcName As String = "PostOnePeriod"
-    Dim ws       As DAO.Workspace
-    Dim db       As DAO.Database
+    Dim ws         As DAO.Workspace
+    Dim db         As DAO.Database
     Dim booInTrans As Boolean
     Dim dblHours   As Double
     Dim strWhy     As String
     Dim lngResult  As Long
+    Dim lngNewID   As Long
+    Dim lngErr            As Long
+    Dim strErrSource      As String
+    Dim strErrDescription As String
 
-    On Error GoTo errHandler
-    ' [STANDARDS — error-handling.md, "Transaction guard"] db from the same Workspace as BeginTrans.
+    ' [STANDARDS - error-handling.md 4.2] db from the same Workspace as BeginTrans.
     Set ws = DBEngine.Workspaces(0)
     Set db = ws.Databases(0)
-    ws.BeginTrans
-    booInTrans = True
+
+    On Error GoTo RollBackAndPassOn
+    ws.BeginTrans: booInTrans = True
     Set dbTxn = db                    ' the checks the macro runs read through this transaction
     LockEmployee db, lngEmp
 
@@ -85,38 +97,42 @@ Private Function PostOnePeriod(ByVal lngEmp As Long, ByVal lngCat As Long, ByVal
     '            ACTIVE entry.
     ' [BUSINESS LOGIC #3] Otherwise dblHours = AccrualHours(...). Where it is 0: lngResult = 3 and strMsg
     '            says why, and that nothing was posted for it.
-    ' [BUSINESS LOGIC #4] Otherwise AppendEntry an Earned entry (EntryDate and AccrualPeriodStart both
-    '            the period's first day); lngResult = 1; strMsg says how many hours, for whom, which
+    ' >>> those two branches; the write below runs only where neither applied <<<
+
+    ' [BUSINESS LOGIC #4] AppendEntry an Earned entry (EntryDate and AccrualPeriodStart both the
+    '            period's first day); lngResult = 1; strMsg says how many hours, for whom, which
     '            period, and the new entry's number.
-    ' >>> the three branches <<<
+    ' [STANDARDS - error-handling.md 4.1, 4.4] planned condition: the Data Macro refuses the entry.
+    On Error Resume Next
+    lngNewID = AppendEntry(db, lngEmp, lngCat, "Earned", dtPeriod, dblHours, dtPeriod, Null, Null, strNote)
+    lngErr = Err.Number: strErrSource = Err.Source: strErrDescription = Err.Description
+    On Error GoTo RollBackAndPassOn
+    Select Case lngErr
+        Case 0
+            lngResult = 1
+            ' >>> strMsg = the posted sentence <<<
+        Case DbErr.DataMacroRefusal
+            ws.Rollback: booInTrans = False
+            lngResult = 3
+            strMsg = "Not posted: " & strErrDescription
+        Case Else
+            Err.Raise lngErr, strErrSource, strErrDescription
+    End Select
 
-    ws.CommitTrans
-    booInTrans = False
-    PostOnePeriod = lngResult
-
-Cleanup:
+    If booInTrans Then ws.CommitTrans: booInTrans = False
+    On Error GoTo 0
     Set dbTxn = Nothing
-    Set db = Nothing
-    Set ws = Nothing
+    PostOnePeriod = lngResult
     Exit Function
 
-errHandler:
-    ' [STANDARDS — error-handling.md] reporting shape, plus the transaction guard's rollback. A
-    '            refusal the table made becomes a sentence; anything else is logged and the person
-    '            is told only that something unexpected happened and was recorded.
-    If IsRefusal(Err.Number) Then
-        strMsg = "Not posted: " & Err.Description
-        If booInTrans Then ws.Rollback
-        booInTrans = False
-    Else
-        If booInTrans Then ws.Rollback
-        booInTrans = False
-        LogError ModuleName, ProcName, Erl
-        strMsg = "Not posted: an unexpected problem occurred and was recorded."
-    End If
-    PostOnePeriod = 3
-    Resume Cleanup
-    Resume
+RollBackAndPassOn:
+    lngErr = Err.Number: strErrSource = Err.Source: strErrDescription = Err.Description
+    Resume PassOn
+PassOn:
+    On Error GoTo 0
+    If booInTrans Then ws.Rollback: booInTrans = False
+    Set dbTxn = Nothing
+    Err.Raise lngErr, strErrSource, strErrDescription
 End Function
 ```
 
@@ -151,15 +167,13 @@ Public Function PostDuePeriods(Optional ByVal lngEmp As Long = 0) As String
     ' [SCAFFOLD] Posts every accrual period that is due, for one employee (lngEmp) or all of them, and
     '            answers with one sentence: how many it posted, how many were already there, how many
     '            it could not post, and the first it could not post with its reason. A period it
-    '            could not post is never skipped without being counted. Reporting shape.
-    Const ProcName As String = "PostDuePeriods"
+    '            could not post is never skipped without being counted.
     Dim db     As DAO.Database
     Dim rstE    As DAO.Recordset
     Dim rstC    As DAO.Recordset
     Dim lngPosted As Long, lngThere As Long, lngFailed As Long
     Dim strFirst As String
 
-    On Error GoTo errHandler
     Set db = CurrentDb         ' [SCAFFOLD] Reads only the employee and category lists. Each period is
                                '            posted by PostOnePeriod in a transaction of its own, so
                                '            nothing here needs a transaction's view.
@@ -172,23 +186,7 @@ Public Function PostDuePeriods(Optional ByVal lngEmp As Long = 0) As String
     '            later than the InactiveDate where there is one. Call PostOnePeriod for each due
     '            period and count the three outcomes. Put an upper limit on the walk so a bad
     '            AccrualPeriodMonths cannot loop forever.
-    ' >>> the two loops, per query-style.md <<<
-
-Cleanup:
-    On Error Resume Next
-    If Not rstC Is Nothing Then rstC.Close
-    If Not rstE Is Nothing Then rstE.Close
-    Set rstC = Nothing: Set rstE = Nothing: Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS — error-handling.md] reporting shape. Say how many periods were posted before it
-    '            stopped, because those are in the ledger and cannot be taken back.
-    LogError ModuleName, ProcName, Erl
-    PostDuePeriods = "Not finished: an unexpected problem occurred and was recorded. Posted " & _
-                     lngPosted & " period(s) before it."
-    Resume Cleanup
-    Resume
+    ' >>> the two loops, per query-style.md; close both recordsets <<<
 End Function
 ```
 
@@ -199,13 +197,13 @@ Public Function PostTimeTaken(ByVal lngEmp As Long, ByVal lngCat As Long, ByVal 
                               ByVal dblHours As Double) As String
     ' [SCAFFOLD] Records time taken for one day. dblHours is the amount taken, positive; it is stored
     '            negative. The checks (balance, one kind of time off per day, inactive date) run in
-    '            the Data Macro, not here. One transaction on the default Workspace; dbTxn set after
-    '            BeginTrans; LockEmployee first; AppendEntry a Taken entry; CommitTrans; the answer
-    '            names the hours, category, employee, day, entry number and the balance now.
-    '            Hours of zero or less are refused with a sentence before anything is written.
-    Const ProcName As String = "PostTimeTaken"
-    ' >>> as PostOnePeriod's frame: BeginTrans, dbTxn, LockEmployee, write, CommitTrans <<<
-    ' errHandler: the standard reporting handler (see PostOnePeriod). Cleanup clears dbTxn.
+    '            the Data Macro, not here. Hours of zero or less are refused with a sentence before
+    '            anything is written. The answer names the hours, category, employee, day, entry
+    '            number and the balance now.
+    ' >>> PostOnePeriod's frame: the transaction (4.2) with dbTxn set after BeginTrans and cleared on
+    '     every path; LockEmployee first; AppendEntry a Taken entry in the 4.1 form, where
+    '     DbErr.DataMacroRefusal rolls back and answers "Not posted: " & the table's sentence;
+    '     CommitTrans <<<
 End Function
 ```
 
@@ -215,17 +213,17 @@ End Function
 Public Function CancelTimeOffEntry(ByVal lngEntryID As Long, ByVal strNote As String) As String
     ' [SCAFFOLD] Cancels one entry with a Correction of equal and opposite hours. The entry cancelled
     '            is left exactly as it was. A Correction of hours earned needs a note, and the
-    '            Data Macro refuses one without.
-    Const ProcName As String = "CancelTimeOffEntry"
+    '            Data Macro refuses one without. A note longer than NoteMax is refused with a
+    '            sentence before anything is written.
     ' [BUSINESS LOGIC #7] Read the entry's employee, category, date and hours first (a snapshot
     '            recordset, before the transaction); where it does not exist, say so.
-    ' >>> BeginTrans, dbTxn, LockEmployee, AppendEntry a Correction on the entry's own date with
-    '     the opposite hours, naming the entry; CommitTrans; the answer gives the new balance <<<
-    ' [SCAFFOLD] The table's unique index on the corrected entry refuses a second cancellation
-    '            (error 3022). That is an expected refusal: the answer says the entry has already
-    '            been cancelled. Give the recovery its own statement; never re-run a variable that
-    '            still holds the failed one.
-    ' errHandler: the standard reporting handler.
+    ' >>> PostOnePeriod's frame: the transaction (4.2), dbTxn, LockEmployee, then AppendEntry a
+    '     Correction on the entry's own date with the opposite hours, naming the entry, in the 4.1
+    '     form with two planned cases, each rolling back first:
+    '       DbErr.DuplicateKey: the table's unique index on the corrected entry refused a second
+    '         cancellation; answer "Not cancelled: this entry has already been cancelled."
+    '       DbErr.DataMacroRefusal: answer "Not cancelled: " & the table's sentence.
+    '     CommitTrans; the answer gives the new balance <<<
 End Function
 ```
 
@@ -240,19 +238,22 @@ Public Function ReplaceTimeOffEntry(ByVal lngEntryID As Long, ByVal dblNewHours 
     '            at all (Business Rule 10). dblNewHours is positive. An Earned replacement covers the
     '            same period; a Taken replacement may move to dtNewDate. The note is required where
     '            hours earned are replaced.
-    Const ProcName As String = "ReplaceTimeOffEntry"
-    Dim ws       As DAO.Workspace
-    Dim db       As DAO.Database
+    Dim ws         As DAO.Workspace
+    Dim db         As DAO.Database
     Dim booInTrans As Boolean
+    Dim lngEmp     As Long
+    Dim lngErr            As Long
+    Dim strErrSource      As String
+    Dim strErrDescription As String
 
-    On Error GoTo errHandler
-    ' [BUSINESS LOGIC #10] Before the transaction: read the entry (snapshot); refuse, with a
-    '            sentence, one that does not exist, is not Earned or Taken, or (Earned) comes with no
-    '            note, or has corrected hours of zero or less.
+    ' [BUSINESS LOGIC #10] Before the transaction: read the entry (snapshot) into lngEmp and the rest;
+    '            refuse, with a sentence, one that does not exist, is not Earned or Taken, or (Earned)
+    '            comes with no note, a note longer than NoteMax, or corrected hours of zero or less.
     Set ws = DBEngine.Workspaces(0)
     Set db = ws.Databases(0)
-    ws.BeginTrans
-    booInTrans = True
+
+    On Error GoTo RollBackAndPassOn
+    ws.BeginTrans: booInTrans = True
     Set dbTxn = db
     LockEmployee db, lngEmp               ' held across BOTH writes, not released between them
     booReplacing = True                  ' tells TimeOffEntryCheck a replacement is allowed
@@ -264,25 +265,25 @@ Public Function ReplaceTimeOffEntry(ByVal lngEntryID As Long, ByVal dblNewHours 
     '            entry replaced it).
     ' [SCAFFOLD] The Data Macro judges the Correction here, and must SEE the corrected entry written
     '            a moment ago. It reads through dbTxn, which is why dbTxn is set above.
-    ws.CommitTrans
-    booInTrans = False
+    ' >>> each AppendEntry in the 4.1 form, as PostOnePeriod: DbErr.DataMacroRefusal at either one
+    '     rolls back BOTH, so the corrected entry is not left behind, clears dbTxn and booReplacing,
+    '     and answers "Not replaced: " & the table's sentence and that the ledger holds what it held
+    '     before. A refusal for time taken that the corrected hours no longer cover is that sentence. <<<
 
-Cleanup:
-    On Error Resume Next
-    booReplacing = False                 ' cleared on every path, including failure
+    ws.CommitTrans: booInTrans = False
+    On Error GoTo 0
+    booReplacing = False
     Set dbTxn = Nothing
-    Set db = Nothing: Set ws = Nothing
     Exit Function
 
-errHandler:
-    ' [STANDARDS — error-handling.md] reporting shape, plus: a refusal at either
-    '            write rolls back BOTH, so the corrected entry is not left behind, and the answer
-    '            says the ledger holds what it held before. A refusal for time taken that the
-    '            corrected hours no longer cover is the table's own sentence, passed through.
-    If booInTrans Then ws.Rollback
-    booInTrans = False
-    ' >>> IsRefusal branch as PostOnePeriod; else LogError ModuleName, ProcName, Erl <<<
-    Resume Cleanup
-    Resume
+RollBackAndPassOn:
+    lngErr = Err.Number: strErrSource = Err.Source: strErrDescription = Err.Description
+    Resume PassOn
+PassOn:
+    On Error GoTo 0
+    If booInTrans Then ws.Rollback: booInTrans = False
+    booReplacing = False                 ' cleared on every path, including failure
+    Set dbTxn = Nothing
+    Err.Raise lngErr, strErrSource, strErrDescription
 End Function
 ```

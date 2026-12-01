@@ -50,8 +50,8 @@ follows the startup-conventions standard and the fact on the open-time macro bel
   recovers by looking up the entry that is already there, give the lookup its own statement.
   Re-running the variable that held the failed insert runs that insert again.
 - **A replacement is written in one transaction.** Begin it on a `Workspace` and take the `Database`
-  both entries are written through from that same `Workspace`, as the transaction guard in
-  `error-handling.md` says. The Data Macro checks run in a function Access calls on its own
+  both entries are written through from that same `Workspace`, as
+  `error-handling.md` 4.2 says. The Data Macro checks run in a function Access calls on its own
   connection; that function must read through the transaction's database while a replacement is
   being written, or it cannot see the corrected entry and will judge the cancellation without it.
   Hand the function the transaction's database for the length of the replacement and take it away
