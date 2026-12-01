@@ -232,8 +232,14 @@ After the template is loaded:
 0. **Fetch the design parts before drafting anything.** The master names them in `parts`: the
    standards the design follows, the platform facts it depends on, and any step marked for the
    design. Follow each answer's `next` until it reaches the build, or ends.
-1. **Apply the standards to everything you produce** — naming conventions, audit columns, and the
-   error-handling pattern — plus the field-qualification rules (no bare reserved or ambiguous nouns;
+
+   0a. **Where the template writes code, ask the error-handling choices before drafting**
+   (`error-handling.md` section 3), as panels, in its order: error handling, logging, which
+   logger, line numbers. Record the answers in the build record. A later build in the same
+   database asks only "Keep the same error-handling design?", showing what was recorded.
+1. **Apply the standards to everything you produce** — naming conventions, audit columns, and,
+   where the template writes code, each procedure's role (`error-handling.md` 5.1) stated in the
+   design spec with its planned conditions — plus the field-qualification rules (no bare reserved or ambiguous nouns;
    PK = `[Entity]ID`; a FK takes the referenced PK's name). These come from `standards/`, **never**
    from the template body.
 2. **Honor the template.** Its entities, fields, relationships, and Business Rules are decisions
@@ -394,9 +400,9 @@ writer that is held back and then finishes, because both share one thread. A sec
 started on a check copy and identified by its process ID as the method `access-gate` requires, gave controls that
 failed or were stopped by a named engine lock.
 
-**Every build that writes code also runs the error-handling proofs**, whatever its template's
-checklist lists: `error-handling.md`, *Proving the shapes*, for the shapes the build's procedures use.
-Record them as one more entry after the template's own checks, passed or not passed like any other.
+**Every build that writes code also runs the error-handling proofs** (`error-handling.md` 7.4),
+whatever its template's checklist lists: each planned condition always; a step's fault and a Data
+Macro function's fault where error handling was chosen. Record them as one more entry after the template's own checks, passed or not passed like any other.
 Where a template's checklist already runs them, name that check instead of running them twice.
 
 
@@ -815,7 +821,8 @@ sentence: the backup stop is in the code, and importing it is their permission.
 
 1. Write the code as files the developer can import: Access objects as text files in the format
    `LoadFromText` reads, code modules as importable files, SQL as script files. Take each format from
-   the platform facts you were given; invent none.
+   the platform facts you were given; invent none. Before writing the files, run the
+   error-handling and logging steps where chosen, then `check_vba`, as `build-route` says.
 2. **Mark every file you hand over as proposed code.** Put `PROPOSED CODE: not tested or run in a
    live database.` as a comment on the first line its format allows one without changing what
    imports: in a module, the line after its `Attribute` lines. A Data Macro document and a macro's
@@ -875,9 +882,9 @@ sentence: the backup stop is in the code, and importing it is their permission.
       appear on the first line.
    3. Names don't collide: nothing here shares a name with an object already in the database, and
       the names match the database's naming convention.
-   4. The error handling fits: the code calls the handler the database has, every handler's first
-      comment names the shape `error-handling.md`'s table gives it, and the proofs in *Proving the
-      shapes* pass.
+   4. The error handling fits: each error the template plans for gets the answer the design spec
+      gives it; where you chose error handling, every procedure's handler matches the role the
+      design spec states; and the code passed the library's error-handling check.
    5. What the code does on its own is stated, on open or on a schedule, with what it writes the
       first time.
    6. Fixed content matches the template: lookup values and sample data that are the same in every
@@ -977,8 +984,10 @@ throughout):
 - **Access (ACE) local tables** → a **VBA `Sub` using DAO**, built as the fact
   `dao-table-build` delivered with the build step says.
 - **SQL Server** → `CREATE TABLE` DDL.
-- The error-handling block in any generated VBA comes from the standards layer — a **dependency-free
-  default** (a message box) unless the house `error-handling.md` specifies a central logger.
+- **After the template's code steps, before its checks:** where the developer chose them, run the
+  error-handling step (`error-handling.md` section 5), then the logging step (section 6), over the
+  code just written. Then run `check_vba` over every module, naming each function a Data Macro
+  calls, and fix what it finds before anything is imported.
 
 Apply the standards throughout, exactly as in the approved design spec.
 
