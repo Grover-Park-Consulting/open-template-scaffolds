@@ -3,9 +3,9 @@ template: app-startup-scaffold
 title: Application Startup and Back-End Relinking — VBA Scaffold
 domain: app-startup
 type: vba-scaffold
-version: 0.9.0
+version: 0.10.0
 status: review
-status_fingerprint: "9c081bf67f45"
+status_fingerprint: "cc4e47e6f660"
 requires_tables:
   - USysLocalSetting
 platform_facts: [target-file, app-startup-autoexec]
@@ -54,7 +54,7 @@ related:
 
 # Application Startup and Back-End Relinking — VBA Scaffold
 
-**Status last determined:** 2026-11-26.
+**Status last determined:** 2026-12-01.
 
 **Who reads this:** the AI assistant, building this alongside the developer who asked for it.
 
@@ -107,7 +107,6 @@ Three layers, kept distinct throughout:
 | An `AutoExec` macro | Its only action is `RunCode Startup()`. Built per `templates/_materialization.md` → *The AutoExec build gotcha* where the database has none. **Where one exists, leave it as it is** and hand over `AutoExec_NewCommandsToAdd` (method `backup-question`). Read the existing one first: a database already in use may have it calling its own open-time work — initializing global variables, reading an application version, anything else the rest of the application depends on having run. Write that work into `Startup()` at step 0, commented out, as a proposed translation for the developer to review and switch on. A translation nobody has checked can silently drop work the application depends on, so the developer sees it before it runs. |
 | One table the back end must contain | Named by you; `BackEndIsReachable` looks for it to prove a chosen file really is this application's data file. |
 | A startup form | The switchboard, menu, or home form `Startup()` opens once everything checks out. |
-| A central error logger | `error-handling.md`. **It must not write to the back end** — see *Standards Layer*. |
 | The back end's database password | Only where it has one. Asked before this is built, used while building, stored nowhere by this scaffold. |
 
 ### Ask before building (build route only)
@@ -239,13 +238,13 @@ by drive letter, one by network path — and each front end keeps the route that
   the two kinds of folder all come from `startup-conventions.md`. A practice that starts its
   applications differently swaps that file and rewrites `Startup()` accordingly; the other eight
   procedures are unaffected.
-- **Error handling** — the `errHandler`/`Cleanup` structure, the error-reporting call, and the
-  line-number policy come from `error-handling.md`, which offers two options and says when each
-  fits. The `MsgBox` block shown is option 2, which needs nothing installed; a practice with its own
-  logger substitutes it at the call site, and may number lines or not.
+- **Error handling** — the code carries its planned conditions (`error-handling.md` section 4: the
+  errors that mean a file is not this application's back end) and no handlers. Error handling and
+  logging are added as separate steps when the developer chooses them (sections 3, 5 and 6), by
+  each procedure's role in `00-procedures`.
 
-  **One requirement this scaffold adds, and it is not optional: the logger used here must not write
-  to the back end.** Every procedure in this module can run at a moment when the back end is
+  **One requirement this scaffold adds, and it is not optional: where logging is chosen, the logger
+  used here must not write to the back end.** Every procedure in this module can run at a moment when the back end is
   unreachable — that is the situation the module exists for. A logger that writes to a table in the
   back end would fail inside the handler that was reporting the original failure, and the person
   would see neither. A log **file** beside the front end, or a message box, both survive it.

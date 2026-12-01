@@ -11,32 +11,20 @@ given permission.
 
 ## Procedures
 
-Each procedure shows its scope, signature, and an annotated skeleton. The **`errHandler` block is
-shown in full in `Startup` and referenced thereafter** — the errHandler block's form
-(`error-handling.md`) is identical in every procedure by design. Line numbers are deliberately
-absent (house-specific; see `error-handling.md`).
+Each procedure shows its scope, signature, and an annotated skeleton. **The code carries its planned
+conditions (`error-handling.md` section 4) and no error handling of its own:** the error-handling
+and logging steps add that afterwards, when the developer chose them, by each procedure's role as
+the design spec states it.
 
-**Each handler is the one `error-handling.md`'s table gives for the procedure's role**, and its first
-comment names it. `Startup` is the entry point; `EnsureBackEndLink` and `EnsureAppFolders` are entry
-points that hand their outcome back to it; `SaveLocalSetting` is an entry point nothing depends on;
-`BackEndIsReachable` is an answer; every other procedure is a step. `BackEndIsReachable` is asked a
-question whose answer is often "no", and a missing file, a dead server, or a file that isn't an
-Access database all raise errors. It uses the **answering shape**: its handler sets False and resumes
-to `Cleanup`, reporting nothing, and `EnsureBackEndLink`, which concludes there is no back end
-anywhere, is the one that tells the person.
+The module's planned error numbers are the ones `BackEndIsReachable` answers (step 2), all from
+`known-errors.md`. Write the `DbErr` enum holding them, or add them to the database's own enum,
+before this module is imported.
 
 Module header:
 
 ```vba
 Option Compare Database
 Option Explicit
-
-' [STANDARDS - error-handling.md] This module's own name, for its handlers. Copy IsRefusal
-'            from error-handling.md into this module too, unchanged and Private.
-Private Const ModuleName As String = "modAppStartup"
-
-' [STANDARDS - error-handling.md] A refusal this module raises itself (refusal range).
-Private Const ErrSettingTooLong As Long = vbObjectError + 1000
 
 ' msoFileDialogFilePicker, written as its number so this module needs no reference to
 ' the Office object library - one less thing to go wrong on someone else's machine.
@@ -50,7 +38,6 @@ Private Const BackEndPathSetting As String = "BackEndPath"
 
 ```vba
 Public Function Startup() As Boolean
-    Const ProcName As String = "Startup"
     ' [SCAFFOLD] The only thing AutoExec runs, and the one place open-time work happens -
     '            including, once you switch it on, what your existing AutoExec did (step 0).
     '            The order below is not stylistic - see the comment at step 2.
@@ -59,8 +46,6 @@ Public Function Startup() As Boolean
     ' [STANDARDS - startup-conventions.md] RunCode can only call a Function, never a Sub,
     '            which is why this is a Function. Everything it does must be safe to run
     '            on every open, because it runs on every open.
-
-    On Error GoTo errHandler
 
     ' 0. PROPOSED, commented out: what your existing AutoExec does today, translated to VBA
     '    from reading it. Your AutoExec has not been changed. Choose one:
@@ -73,32 +58,17 @@ Public Function Startup() As Boolean
     ' >>> the existing AutoExec's open-time work, each line commented out <<<
 
     ' 1. The data connection comes first. Nothing else is meaningful without it.
-    If Not EnsureBackEndLink() Then GoTo Cleanup
+    If Not EnsureBackEndLink() Then Exit Function
 
     ' 2. Folders second, and this order is forced: the folder paths are settings that live
     '    in the BACK END, so they cannot be read until step 1 has succeeded.
-    If Not EnsureAppFolders() Then GoTo Cleanup
+    If Not EnsureAppFolders() Then Exit Function
 
     ' 3. Only now is it safe to open a form that touches data.
     ' [BUSINESS LOGIC] your application's startup form - switchboard, menu, or home form.
     ' >>> DoCmd.OpenForm "<AppStartupForm>" <<<
 
     Startup = True
-
-Cleanup:
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point; returns False when the
-    '            application must not carry on. The person has been told why.
-    ' Whatever reports here must not write to the back end, which may be what failed.
-    If IsRefusal(Err.Number) Then
-        MsgBox Err.Description, vbInformation
-    Else
-        LogError ModuleName, ProcName, Erl          ' option 2 puts its message box here instead
-    End If
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -106,7 +76,6 @@ End Function
 
 ```vba
 Public Function EnsureBackEndLink() As Boolean
-    Const ProcName As String = "EnsureBackEndLink"
     ' [SCAFFOLD] Make sure the linked tables reach a real back end, relinking if they don't.
     '            Four outcomes, in the order they are tried:
     '              a. no linked tables at all -> single-file database, nothing to do
@@ -117,13 +86,11 @@ Public Function EnsureBackEndLink() As Boolean
     Dim strStoredPath  As String
     Dim strNewPath     As String
 
-    On Error GoTo errHandler
-
     ' (a) A single-file database has no file links. Not an error - there is nothing to check.
     strCurrentPath = CurrentBackEndPath()
     If Len(strCurrentPath) = 0 Then
         EnsureBackEndLink = True
-        GoTo Cleanup
+        Exit Function
     End If
 
     ' (b) The links already work. Record where they point, so a later move has something
@@ -133,7 +100,7 @@ Public Function EnsureBackEndLink() As Boolean
             SaveLocalSetting BackEndPathSetting, strCurrentPath
         End If
         EnsureBackEndLink = True
-        GoTo Cleanup
+        Exit Function
     End If
 
     ' (c) The links are stale. Try the path we remember from last time.
@@ -142,7 +109,7 @@ Public Function EnsureBackEndLink() As Boolean
         If BackEndIsReachable(strStoredPath) Then
             If RelinkAllTables(strStoredPath, strCurrentPath) Then
                 EnsureBackEndLink = True
-                GoTo Cleanup
+                Exit Function
             End If
         End If
     End If
@@ -160,7 +127,7 @@ Public Function EnsureBackEndLink() As Boolean
         MsgBox "No data file was chosen, so the application cannot continue." & vbCrLf & _
                "Ask whoever looks after this application where the data file has moved to.", _
                vbExclamation, "Data file not found"
-        GoTo Cleanup
+        Exit Function
     End If
 
     ' The guard that matters. A file picker will happily hand back last year's backup, or
@@ -169,35 +136,19 @@ Public Function EnsureBackEndLink() As Boolean
     If Not BackEndIsReachable(strNewPath) Then
         MsgBox "That file is not this application's data file:" & vbCrLf & strNewPath & vbCrLf & vbCrLf & _
                "Nothing has been changed.", vbExclamation, "Wrong file"
-        GoTo Cleanup
+        Exit Function
     End If
 
     If Not RelinkAllTables(strNewPath, strCurrentPath) Then
         MsgBox "The tables could not be reconnected to:" & vbCrLf & strNewPath, _
                vbExclamation, "Could not reconnect"
-        GoTo Cleanup
+        Exit Function
     End If
 
     ' Remember it only now - after a relink that actually worked. A remembered bad path is
     ' worse than no remembered path, because it gets tried first on every future open.
     SaveLocalSetting BackEndPathSetting, strNewPath
     EnsureBackEndLink = True
-
-Cleanup:
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that hands its outcome back. It
-    '            tells the person itself and returns False; Startup acts on the False without
-    '            reporting again.
-    ' Whatever reports here must not write to the back end, which may be what failed.
-    If IsRefusal(Err.Number) Then
-        MsgBox Err.Description, vbInformation
-    Else
-        LogError ModuleName, ProcName, Erl          ' option 2 puts its message box here instead
-    End If
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -205,7 +156,6 @@ End Function
 
 ```vba
 Public Function EnsureAppFolders() As Boolean
-    Const ProcName As String = "EnsureAppFolders"
     ' [SCAFFOLD] The folder slot named in startup-conventions.md sections 2 and 4, and the
     '            extension point for open-time setup: add each new folder here as the
     '            application grows. Idempotent by design - the SAME routine creates a
@@ -214,8 +164,6 @@ Public Function EnsureAppFolders() As Boolean
     '            and getting this backwards fails silently. See the two blocks below.
     Dim strSharedFolder As String
     Dim strLocalFolder  As String
-
-    On Error GoTo errHandler
 
     ' --- Shared-content folders: VERIFY, never create. ---------------------------------
     ' These hold files that a row in a SHARED table points at - photos, scans, attachments.
@@ -234,7 +182,7 @@ Public Function EnsureAppFolders() As Boolean
                    strSharedFolder & vbCrLf & vbCrLf & _
                    "Files stored there will not open until it is available.", _
                    vbExclamation, "Shared folder not reachable"
-            GoTo Cleanup
+            Exit Function
         End If
     End If
 
@@ -249,17 +197,5 @@ Public Function EnsureAppFolders() As Boolean
     End If
 
     EnsureAppFolders = True
-
-Cleanup:
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that hands its outcome back. It
-    '            tells the person itself and returns False; Startup acts on the False without
-    '            reporting again.
-    ' Whatever reports here must not write to the back end, which may be what failed.
-    LogError ModuleName, ProcName, Erl          ' option 2 puts its message box here instead
-    Resume Cleanup
-    Resume
 End Function
 ```

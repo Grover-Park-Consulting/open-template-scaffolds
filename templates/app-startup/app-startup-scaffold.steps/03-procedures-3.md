@@ -11,7 +11,6 @@ platform_facts: [mcp-module-import, mcp-line-numbers, vbe-line-continuation, sql
 ```vba
 Private Function RelinkAllTables(ByVal strNewPath As String, _
                                  ByVal strOldPath As String) As Boolean
-    Const ProcName As String = "RelinkAllTables"
     ' [SCAFFOLD] Point every link that used to reach strOldPath at strNewPath instead.
     '            Two deliberate exclusions:
     '              - local tables (no Connect string) are not links and are left alone;
@@ -25,12 +24,6 @@ Private Function RelinkAllTables(ByVal strNewPath As String, _
     Dim db        As DAO.Database
     Dim tdf       As DAO.TableDef
     Dim lngRelinked As Long
-
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
 
     Set db = CurrentDb
 
@@ -51,21 +44,6 @@ Private Function RelinkAllTables(ByVal strNewPath As String, _
     Next tdf
 
     RelinkAllTables = (lngRelinked > 0)
-
-Cleanup:
-    On Error Resume Next
-    Set tdf = Nothing
-    Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step. Its False already means "no link
-    '            matched", so a failure must not return one.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Set tdf = Nothing: Set db = Nothing
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Function
 ```
 
@@ -73,18 +51,11 @@ End Function
 
 ```vba
 Private Function AskUserForBackEnd() As String
-    Const ProcName As String = "AskUserForBackEnd"
     ' [SCAFFOLD] Show a file picker and return the chosen path, or an empty string if the
     '            person cancels. Declared As Object (late binding) and using the numeric
     '            dialog constant so this module compiles without a reference to the Office
     '            object library - which is not present in every Access application.
     Dim objDialog As Object
-
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
 
     Set objDialog = Application.FileDialog(FilePickerDialog)
 
@@ -97,20 +68,6 @@ Private Function AskUserForBackEnd() As String
         ' Show returns -1 when a file was chosen, 0 when the person cancelled.
         If .Show = -1 Then AskUserForBackEnd = .SelectedItems(1)
     End With
-
-Cleanup:
-    On Error Resume Next
-    Set objDialog = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step. Its "" already means "the person
-    '            cancelled", so a failure must not return one.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Set objDialog = Nothing
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Function
 ```
 
@@ -118,7 +75,6 @@ End Function
 
 ```vba
 Public Function LocalSettingValue(ByVal strSettingName As String) As String
-    Const ProcName As String = "LocalSettingValue"
     ' [SCAFFOLD] Read one setting from the front end's own USysLocalSetting table. Returns
     '            an empty string when the setting has never been saved - which is the normal
     '            state of a newly built front end, not an error.
@@ -127,12 +83,6 @@ Public Function LocalSettingValue(ByVal strSettingName As String) As String
     Dim db   As DAO.Database
     Dim qdf  As DAO.QueryDef
     Dim rst  As DAO.Recordset
-
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
 
     Set db = CurrentDb
 
@@ -145,23 +95,7 @@ Public Function LocalSettingValue(ByVal strSettingName As String) As String
 
     Set rst = qdf.OpenRecordset(dbOpenSnapshot)
     If Not rst.EOF Then LocalSettingValue = Nz(rst!SettingValue, vbNullString)
-
-Cleanup:
-    On Error Resume Next
-    If Not rst Is Nothing Then rst.Close
-    Set rst = Nothing
-    Set qdf = Nothing
-    Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step. Its "" already means "never
-    '            saved", so a failure must not return one.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Set rst = Nothing: Set qdf = Nothing: Set db = Nothing
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
+    rst.Close
 End Function
 ```
 
@@ -169,7 +103,6 @@ End Function
 
 ```vba
 Public Sub SaveLocalSetting(ByVal strSettingName As String, ByVal strSettingValue As String)
-    Const ProcName As String = "SaveLocalSetting"
     ' [SCAFFOLD] Write one setting to USysLocalSetting: UPDATE the row, and INSERT it only
     '            when the UPDATE changed nothing. Parameterised statements, never a recordset
     '            write. The table sits in this person's own front end, so no one else can add
@@ -177,16 +110,14 @@ Public Sub SaveLocalSetting(ByVal strSettingName As String, ByVal strSettingValu
     Dim db   As DAO.Database
     Dim qdf  As DAO.QueryDef
 
-    On Error GoTo errHandler
-
     Set db = CurrentDb
 
     ' [FACT sql-insert-truncation] A SQL statement cuts a value longer than the field without
-    '            an error, so refuse it first. SettingValue is Text(255).
+    '            an error, so refuse it first, telling the person. SettingValue is Text(255).
     If Len(strSettingValue) > 255 Then
-        Err.Raise ErrSettingTooLong, ModuleName & "." & ProcName, _
-                  "The setting " & strSettingName & " was not saved: its value is longer than " & _
-                  "255 characters."
+        MsgBox "The setting " & strSettingName & " was not saved: its value is longer than " & _
+               "255 characters.", vbExclamation
+        Exit Sub
     End If
 
     ' [STANDARDS - query-style.md] the values are parameters, as in LocalSettingValue.
@@ -207,22 +138,5 @@ Public Sub SaveLocalSetting(ByVal strSettingName As String, ByVal strSettingValu
         qdf.Parameters("pSettingValue").Value = strSettingValue
         qdf.Execute dbFailOnError
     End If
-
-Cleanup:
-    On Error Resume Next
-    Set qdf = Nothing
-    Set db = Nothing
-    Exit Sub
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point. Nothing acts on whether the
-    '            setting was saved: the next start simply asks again.
-    If IsRefusal(Err.Number) Then
-        MsgBox Err.Description, vbInformation
-    Else
-        LogError ModuleName, ProcName, Erl          ' option 2 puts its message box here instead
-    End If
-    Resume Cleanup
-    Resume
 End Sub
 ```

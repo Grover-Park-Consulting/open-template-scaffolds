@@ -42,6 +42,15 @@ is used, and its number is confirmed by the build's checks.
 | `FieldTooSmall` | 3163 | The value is wider than the field | No |
 | `RowLocked` | 3260 | Another session holds the row | No |
 | `DataMacroRefusal` | 3939 | A Data Macro refused the write with `RaiseError` | No |
+| `FileNotFound` | 3024 | The database file named does not exist | No |
+| `DiskOrNetwork` | 3043 | The disk or network holding the file cannot be read | No |
+| `PathInvalid` | 3044 | The path is not a valid path | No |
+| `FileLocked` | 3045 | The file is already in use and cannot be opened | No |
+| `DatabaseCorrupt` | 3049 | The file cannot be opened as a database; it may be damaged | No |
+| `FileNoAccess` | 3051 | The file cannot be opened or written to, usually for lack of permission | No |
+| `NotADatabase` | 3343 | The file is not in a database format the engine recognizes | No |
+| `WrongPassword` | 3031 | The database password is not valid | No |
+| `ItemNotFound` | 3265 | A name was asked for that is not in the collection | No |
 
 ## The enum a build writes
 

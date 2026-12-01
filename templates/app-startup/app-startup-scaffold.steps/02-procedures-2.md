@@ -9,7 +9,6 @@ platform_facts: [mcp-module-import, mcp-line-numbers, vbe-line-continuation]
 
 ```vba
 Private Function CurrentBackEndPath() As String
-    Const ProcName As String = "CurrentBackEndPath"
     ' [SCAFFOLD] Where do this front end's links currently point? Returns the path held by
     '            the first file link found, or an empty string when there are none - which
     '            is how a single-file database identifies itself, without asking anyone.
@@ -18,33 +17,12 @@ Private Function CurrentBackEndPath() As String
     Dim db  As DAO.Database
     Dim tdf As DAO.TableDef
 
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
-
     Set db = CurrentDb
 
     For Each tdf In db.TableDefs
         CurrentBackEndPath = PathFromConnect(tdf.Connect)
         If Len(CurrentBackEndPath) > 0 Then Exit For
     Next tdf
-
-Cleanup:
-    On Error Resume Next
-    Set tdf = Nothing
-    Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step. Its "" already means "a single-
-    '            file database", so a failure must not return one.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Set tdf = Nothing: Set db = Nothing
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Function
 ```
 
@@ -52,7 +30,6 @@ End Function
 
 ```vba
 Private Function PathFromConnect(ByVal strConnect As String) As String
-    Const ProcName As String = "PathFromConnect"
     ' [SCAFFOLD] Given what one link records, return the Access file it points at, or an
     '            empty string if it doesn't point at one. This is the single place that
     '            decides what counts as a link to this application's data file.
@@ -68,21 +45,15 @@ Private Function PathFromConnect(ByVal strConnect As String) As String
     Dim lngEnd   As Long
     Dim strTail  As String
 
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
-
     Select Case Left$(strConnect, 10)
         Case ";DATABASE=", "MS Access;"
             ' one of ours - carry on
         Case Else
-            GoTo Cleanup
+            Exit Function
     End Select
 
     lngStart = InStr(1, strConnect, ";DATABASE=", vbTextCompare)
-    If lngStart = 0 Then GoTo Cleanup
+    If lngStart = 0 Then Exit Function
 
     strTail = Mid$(strConnect, lngStart + 10)
 
@@ -91,17 +62,6 @@ Private Function PathFromConnect(ByVal strConnect As String) As String
     If lngEnd > 0 Then strTail = Left$(strTail, lngEnd - 1)
 
     PathFromConnect = strTail
-
-Cleanup:
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step. Its "" already means "not a link
-    '            to an Access file", so a failure must not return one.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Function
 ```
 
@@ -109,7 +69,6 @@ End Function
 
 ```vba
 Private Function BackEndExtras() As String
-    Const ProcName As String = "BackEndExtras"
     ' [SCAFFOLD] Everything OpenDatabase needs about the back end BESIDES its path. Today
     '            that means one thing: the database password, where the back end has one.
     '            Returned in the form OpenDatabase wants - ";PWD=<password>" - or an empty
@@ -125,12 +84,6 @@ Private Function BackEndExtras() As String
     Dim lngEnd   As Long
     Dim strTail  As String
 
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
-
     Set db = CurrentDb
 
     For Each tdf In db.TableDefs
@@ -145,21 +98,6 @@ Private Function BackEndExtras() As String
             End If
         End If
     Next tdf
-
-Cleanup:
-    On Error Resume Next
-    Set tdf = Nothing
-    Set db = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step. Its "" already means "no
-    '            password", so a failure must not return one.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Set tdf = Nothing: Set db = Nothing
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Function
 ```
 
@@ -168,7 +106,6 @@ End Function
 ```vba
 Private Function ConnectWithNewPath(ByVal strConnect As String, _
                                     ByVal strNewPath As String) As String
-    Const ProcName As String = "ConnectWithNewPath"
     ' [SCAFFOLD] Swap the file path inside a link's Connect string and change nothing else.
     '            Building a fresh ";DATABASE=" & path string instead would be shorter and
     '            would silently throw away a database password, after which RefreshLink
@@ -177,14 +114,8 @@ Private Function ConnectWithNewPath(ByVal strConnect As String, _
     Dim lngEnd   As Long
     Dim strTail  As String
 
-    Dim lngErrNumber      As Long
-    Dim strErrSource      As String
-    Dim strErrDescription As String
-
-    On Error GoTo errHandler
-
     lngStart = InStr(1, strConnect, ";DATABASE=", vbTextCompare)
-    If lngStart = 0 Then GoTo Cleanup
+    If lngStart = 0 Then Exit Function
 
     strTail = Mid$(strConnect, lngStart + 10)
     lngEnd = InStr(strTail, ";")
@@ -195,17 +126,6 @@ Private Function ConnectWithNewPath(ByVal strConnect As String, _
     Else
         ConnectWithNewPath = Left$(strConnect, lngStart + 9) & strNewPath
     End If
-
-Cleanup:
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] propagating shape: a step. RelinkAllTables writes what it
-    '            returns into a link, so a failure must not return a value.
-    lngErrNumber = Err.Number
-    strErrSource = Err.Source
-    strErrDescription = Err.Description
-    Err.Raise lngErrNumber, ModuleName & "." & ProcName & "->" & strErrSource, strErrDescription
 End Function
 ```
 
@@ -213,47 +133,57 @@ End Function
 
 ```vba
 Private Function BackEndIsReachable(ByVal strPath As String) As Boolean
-    Const ProcName As String = "BackEndIsReachable"
     ' [SCAFFOLD] Two questions in one: can this file be opened at all, and is it THIS
     '            application's back end? The second question is the guard against a picked
     '            file that opens perfectly and holds the wrong data.
-    '            Returns False by default. Any error - missing file, unreachable server, a
-    '            file that isn't a database, a table that isn't there - lands in the handler,
-    '            resumes to Cleanup, and leaves that False in place. That is the whole
-    '            mechanism; there is no On Error Resume Next in the main logic.
-    Dim dbBackEnd As DAO.Database
-    Dim tdf       As DAO.TableDef
+    '            Returns False by default. "No" usually arrives as an error: a missing file, an
+    '            unreachable server, a file that isn't a database, a table that isn't there.
+    '            Each of those is a planned condition answered with False where it happens
+    '            (error-handling.md 4.1); anything else passes on.
+    Dim dbBackEnd         As DAO.Database
+    Dim tdf               As DAO.TableDef
+    Dim strExtras         As String
+    Dim lngErr            As Long
+    Dim strErrSource      As String
+    Dim strErrDescription As String
 
-    On Error GoTo errHandler
+    If Len(Dir$(strPath)) = 0 Then Exit Function
 
-    If Len(Dir$(strPath)) = 0 Then GoTo Cleanup
+    ' BackEndExtras supplies the database password where the back end has one - without it
+    ' the open below fails on a file that is perfectly reachable, and the person is told
+    ' their own data file is the wrong file.
+    strExtras = BackEndExtras()
 
     ' Opened read-only and non-exclusively, so this check never blocks anyone else, and
-    ' closed again in Cleanup a few lines later. BackEndExtras supplies the database
-    ' password where the back end has one - without it this open fails on a file that is
-    ' perfectly reachable, and the person is told their own data file is the wrong file.
-    Set dbBackEnd = DBEngine.OpenDatabase(strPath, False, True, BackEndExtras())
+    ' closed again a few lines later.
+    On Error Resume Next
+    Set dbBackEnd = DBEngine.OpenDatabase(strPath, False, True, strExtras)
+    lngErr = Err.Number: strErrSource = Err.Source: strErrDescription = Err.Description
+    On Error GoTo 0
+    Select Case lngErr
+        Case 0
+        Case DbErr.FileNotFound, DbErr.PathInvalid, DbErr.DiskOrNetwork, DbErr.NotADatabase, _
+             DbErr.DatabaseCorrupt, DbErr.WrongPassword, DbErr.FileLocked, DbErr.FileNoAccess
+            Exit Function                ' not reachable, or not a database: the answer is no
+        Case Else
+            Err.Raise lngErr, strErrSource, strErrDescription
+    End Select
 
     ' [BUSINESS LOGIC] name a table this application's back end must contain. Asking for a
-    '            table that isn't there raises an error, which is exactly the answer wanted.
-    ' >>> Set tdf = dbBackEnd.TableDefs("<ATableOnlyThisBackEndHas>") <<<
-
-    BackEndIsReachable = True
-
-Cleanup:
+    '            table that isn't there raises DbErr.ItemNotFound, which is exactly the answer wanted.
     On Error Resume Next
+    Set tdf = dbBackEnd.TableDefs("<ATableOnlyThisBackEndHas>")
+    lngErr = Err.Number: strErrSource = Err.Source: strErrDescription = Err.Description
+    On Error GoTo 0
     Set tdf = Nothing
-    If Not dbBackEnd Is Nothing Then dbBackEnd.Close
-    Set dbBackEnd = Nothing
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] answering shape: a missing file, a dead server or a file
-    '            that is not this application's back end each means "no". Nothing is reported here;
-    '            EnsureBackEndLink, which concludes there is no back end anywhere, tells the
-    '            person.
-    BackEndIsReachable = False
-    Resume Cleanup
-    Resume
+    dbBackEnd.Close
+    Select Case lngErr
+        Case 0
+            BackEndIsReachable = True
+        Case DbErr.ItemNotFound
+            ' a database, but not this application's: the answer is no
+        Case Else
+            Err.Raise lngErr, strErrSource, strErrDescription
+    End Select
 End Function
 ```
