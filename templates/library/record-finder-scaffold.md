@@ -3,9 +3,9 @@ template: record-finder-scaffold
 title: Record Finder for an Entry Form — VBA Scaffold
 domain: library
 type: vba-scaffold
-version: 0.7.0
+version: 0.8.0
 status: review
-status_fingerprint: "6b8567a23699"
+status_fingerprint: "bcdd06d46f29"
 implements: catalog-schema
 requires_tables:
   - tblPublication
@@ -32,7 +32,7 @@ warnings:
 
 # Record Finder for an Entry Form — VBA Scaffold
 
-**Status last determined:** 2026-11-26.
+**Status last determined:** 2026-12-01.
 
 **Who reads this:** the AI assistant, building this alongside the developer who asked for it.
 
@@ -47,15 +47,15 @@ pick-list dropdown three ways — by **category**, by **first letter (A–Z)**, 
 choosing an entry **jumps the form to that record**, with a consistent **"show all"** option in every
 mode.
 
-This scaffold supplies the **procedure skeletons** — signatures, the row-source builder, the
-server-side jump, and the error-handling frame. It does **not** write the domain logic: each
+This scaffold supplies the **procedure skeletons** — signatures, the row-source builder, and the
+server-side jump. It does **not** write the domain logic: each
 procedure marks where that goes (which columns are searched, the sentinel text, the primary key).
-House style (the central error logger, how SQL is written, control names) is deferred to the
+House style (error handling, how SQL is written, control names) is deferred to the
 standards layer.
 
 Three layers, kept distinct throughout:
 
-- **`[SCAFFOLD]`** — structure provided here (signatures, the build/jump plumbing, error structure).
+- **`[SCAFFOLD]`** — structure provided here (signatures, the build/jump plumbing).
 - **`[STANDARDS]`** — house style, deferred (`error-handling.md`, `query-style.md`, `naming-conventions.md`, `form-conventions.md`).
 - **`[BUSINESS LOGIC]`** — the domain rule you fill in (columns, sentinel text, primary key).
 
@@ -67,7 +67,6 @@ Three layers, kept distinct throughout:
 | `publication-form` | The paired form-spec; supplies the finder controls this engine drives (`cboCategory`, the A–Z sub-picker, `txtKeyword` + `cmdKeywordGo`, `cboFinder`) |
 | The form's base record source | A saved query (or its SQL) whose `WHERE` `JumpFormToRecord` rewrites to land on one record |
 | A sort-title column (e.g. `PubSort`) | The finder list and the jumped form order on it |
-| A central error logger | `error-handling.md` |
 
 ### Ask before building (build route only)
 
@@ -115,11 +114,9 @@ link. See Parked for the trade-off.
 
 ## Standards Layer
 
-- **Error handling** — the `errHandler`/`Cleanup` structure, the error-reporting call, and the
-  line-number policy come from `error-handling.md`, which ranks two options and says when each
-  fits. The `MsgBox` block shown is option 2, which needs nothing installed; a practice with its own
-  logger substitutes it at the call site, and may number lines or not. The two pure helpers carry no
-  handler by the same standard.
+- **Error handling** — the code has no planned conditions and carries no handlers. Error handling
+  and logging are added as separate steps when the developer chooses them (`error-handling.md`
+  sections 3, 5 and 6), by each procedure's role in `00-procedures`.
 - **Query style** — every `>>> ... per query-style.md <<<` marker is SQL written to the house query
   standard: the `LIKE` keyword search and its term escaping, the `SELECT DISTINCT (RecordID,
   DisplayText, SortIndex)` shape, the `<All ...>` union, and the WHERE-trim in `RewriteWhere`.

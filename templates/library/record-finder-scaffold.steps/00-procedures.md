@@ -10,8 +10,12 @@ route: both
 ## The procedures
 
 These are this template's procedures as its code steps write them. Draft the design spec from them:
-give each procedure the declaration below and say what it does. Draft no signature or behaviour of
-your own. A change to either is the developer's decision: ask it before you present the design.
+give each procedure the declaration below, say what it does, and state its role as given
+(`error-handling.md` 5.1). Draft no signature or behaviour of your own. A change to either is the
+developer's decision: ask it before you present the design.
+
+None of them has a planned condition. The form's event procedures that call them (step 2, *Form
+wiring*) are entry points: reporting handler.
 
 ### FinderRowSource
 
@@ -23,7 +27,7 @@ Public Function FinderRowSource(ByVal lngCategoryID As Long, _
 
 Build the finder dropdown's row source: the entries matching the active filter, plus an "<All ...>" row that always sorts first. Keyword text, when present, wins; otherwise filter by category + first letter.
 
-Error handling (`error-handling.md`): reporting shape.
+Role: step (no handler: it opens nothing to release). An error passes to the form event that called it.
 
 ### WithAllRow
 
@@ -31,9 +35,9 @@ Error handling (`error-handling.md`): reporting shape.
 Private Function WithAllRow(ByVal strCoreSelect As String) As String
 ```
 
-Append the "<All ...>" sentinel row and the pick-list ordering to a core SELECT of (RecordID, DisplayText, 1 AS SortIndex) - the one home for the tail both filter paths share. Pure string builder: no errHandler.
+Append the "<All ...>" sentinel row and the pick-list ordering to a core SELECT of (RecordID, DisplayText, 1 AS SortIndex) - the one home for the tail both filter paths share. Pure string builder.
 
-Error handling (`error-handling.md`): no handler: nothing in it needs releasing, so an error reaches whatever called it.
+Role: step (no handler: it opens nothing to release).
 
 ### JumpFormToRecord
 
@@ -43,7 +47,7 @@ Public Sub JumpFormToRecord(ByVal frm As Access.Form, ByVal lngRecordID As Long)
 
 Narrow the form to the picked record - or show all when lngRecordID = 0 - by rewriting the form's record-source WHERE server-side (only the wanted row is fetched). Uses RewriteWhere so a base query with no WHERE, or a multi-line one, is handled safely.
 
-Error handling (`error-handling.md`): reporting shape.
+Role: entry point (reporting handler): nothing acts on whether the jump worked.
 
 ### RewriteWhere
 
@@ -53,6 +57,6 @@ Private Function RewriteWhere(ByVal strBaseSQL As String, _
                              ByVal strOrderBy As String) As String
 ```
 
-Return the SELECT...FROM... head of strBaseSQL (everything before its first WHERE / GROUP BY / ORDER BY) with a fresh WHERE and ORDER BY appended. Pure string builder: no errHandler. This is the robust replacement for Left$(sql, InStr(sql, "WHERE") - 1), which crashes on a query with no WHERE and misreads a multi-line one.
+Return the SELECT...FROM... head of strBaseSQL (everything before its first WHERE / GROUP BY / ORDER BY) with a fresh WHERE and ORDER BY appended. Pure string builder. This is the robust replacement for Left$(sql, InStr(sql, "WHERE") - 1), which crashes on a query with no WHERE and misreads a multi-line one.
 
-Error handling (`error-handling.md`): no handler: nothing in it needs releasing, so an error reaches whatever called it.
+Role: step (no handler: it opens nothing to release).

@@ -8,19 +8,10 @@ platform_facts: [mcp-module-import, mcp-line-numbers, vbe-line-continuation, for
 
 ## Procedures
 
-Each procedure shows its scope, signature, and an annotated skeleton. **Each handler is the one
-`error-handling.md`'s table gives for the procedure's role**, and its first comment names it:
-`FinderRowSource` and `JumpFormToRecord` are entry points. The two pure string helpers
-(`WithAllRow`, `RewriteWhere`) are steps with nothing to clean up, so they have **no** `errHandler`
-and, per `error-handling.md`, no line numbers; an error in one reaches `FinderRowSource`, which
-reports it. Line numbers are otherwise deliberately absent (house-specific; see `error-handling.md`).
-
-Put this at the top of `modRecordFinder`, below `Option Explicit`:
-
-```vba
-' [STANDARDS - error-handling.md] This module's own name, for its handlers.
-Private Const ModuleName As String = "modRecordFinder"
-```
+Each procedure shows its scope, signature, and an annotated skeleton. **The code has no planned
+conditions and carries no error handling** (`error-handling.md` section 2): the error-handling and
+logging steps add that afterwards, when the developer chose them, by each procedure's role as the
+design spec states it.
 
 ### FinderRowSource — `Public Function` → `String`
 
@@ -28,13 +19,10 @@ Private Const ModuleName As String = "modRecordFinder"
 Public Function FinderRowSource(ByVal lngCategoryID As Long, _
                                 ByVal strInitialLetter As String, _
                                 ByVal strKeywords As String) As String
-    Const ProcName As String = "FinderRowSource"
     ' [SCAFFOLD] Build the finder dropdown's row source: the entries matching the active
     '            filter, plus an "<All ...>" row that always sorts first. Keyword text,
     '            when present, wins; otherwise filter by category + first letter.
     Dim strWhere As String
-
-    On Error GoTo errHandler
 
     If Len(Trim$(strKeywords)) > 0 Then
         ' [BUSINESS LOGIC] keyword filter: split strKeywords on comma, trim and escape each
@@ -55,18 +43,6 @@ Public Function FinderRowSource(ByVal lngCategoryID As Long, _
     '            by strWhere; WithAllRow adds the sentinel + ordering.
     ' >>> FinderRowSource = WithAllRow( "SELECT DISTINCT ... " & strWhere ) per query-style.md <<<
     FinderRowSource = WithAllRow(vbNullString)
-
-Cleanup:
-    Exit Function
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point that hands its outcome back: a
-    '            working row source always holds the "<All ...>" row, so its "" can only mean it
-    '            failed. The form puts the "" in place (an empty list) without reporting again.
-    FinderRowSource = vbNullString
-    LogError ModuleName, ProcName, Erl          ' option 2 puts its message box here instead
-    Resume Cleanup
-    Resume
 End Function
 ```
 
@@ -76,7 +52,7 @@ End Function
 Private Function WithAllRow(ByVal strCoreSelect As String) As String
     ' [SCAFFOLD] Append the "<All ...>" sentinel row and the pick-list ordering to a core
     '            SELECT of (RecordID, DisplayText, 1 AS SortIndex) - the one home for the
-    '            tail both filter paths share. Pure string builder: no errHandler.
+    '            tail both filter paths share. Pure string builder.
     ' [BUSINESS LOGIC] the sentinel display text (e.g. "<All Publications>"), a 0 RecordID
     '            with SortIndex 0 (so it sorts first), and ORDER BY SortIndex, DisplayText.
     ' >>> WithAllRow = strCoreSelect & " UNION ALL SELECT ... ORDER BY ..." per query-style.md <<<
@@ -88,7 +64,6 @@ End Function
 
 ```vba
 Public Sub JumpFormToRecord(ByVal frm As Access.Form, ByVal lngRecordID As Long)
-    Const ProcName As String = "JumpFormToRecord"
     ' [SCAFFOLD] Narrow the form to the picked record - or show all when lngRecordID = 0 -
     '            by rewriting the form's record-source WHERE server-side (only the wanted
     '            row is fetched). Uses RewriteWhere so a base query with no WHERE, or a
@@ -100,8 +75,6 @@ Public Sub JumpFormToRecord(ByVal frm As Access.Form, ByVal lngRecordID As Long)
     '            under Parked). Check for other rewriters of the same query before building.
     Dim strWhere As String
 
-    On Error GoTo errHandler
-
     ' [BUSINESS LOGIC] 0 => all rows; otherwise the primary key equals the picked id.
     ' >>> strWhere = IIf(lngRecordID = 0, "1=1", "<PK> = " & lngRecordID) <<<
     strWhere = IIf(lngRecordID = 0, "1=1", vbNullString)
@@ -109,16 +82,6 @@ Public Sub JumpFormToRecord(ByVal frm As Access.Form, ByVal lngRecordID As Long)
     ' [BUSINESS LOGIC] the base record source (saved-query name's SQL, or the form's own)
     '            and the sort column.
     ' >>> frm.RecordSource = RewriteWhere(baseSQL, strWhere, "<SortColumn>") per query-style.md <<<
-
-Cleanup:
-    Exit Sub
-
-errHandler:
-    ' [STANDARDS - error-handling.md] reporting shape: entry point; nothing acts on whether the
-    '            jump worked.
-    LogError ModuleName, ProcName, Erl          ' option 2 puts its message box here instead
-    Resume Cleanup
-    Resume
 End Sub
 ```
 
@@ -130,7 +93,7 @@ Private Function RewriteWhere(ByVal strBaseSQL As String, _
                              ByVal strOrderBy As String) As String
     ' [SCAFFOLD] Return the SELECT...FROM... head of strBaseSQL (everything before its first
     '            WHERE / GROUP BY / ORDER BY) with a fresh WHERE and ORDER BY appended.
-    '            Pure string builder: no errHandler. This is the robust replacement for
+    '            Pure string builder. This is the robust replacement for
     '            Left$(sql, InStr(sql, "WHERE") - 1), which crashes on a query with no
     '            WHERE and misreads a multi-line one.
     Dim strHead As String
@@ -167,8 +130,8 @@ outside what `RewriteWhere` safely handles as written.
 ## Form wiring
 
 The engine is only useful wired to the form's events, and that is the point of the pattern: each
-handler becomes a **thin delegate** that only calls an entry point, which reports for itself, so (per
-`error-handling.md`) **no `errHandler` and no line numbers**. Control names follow `form-conventions.md`; these are *not* part of
+handler only calls the engine. Each is an entry point (`error-handling.md` 5.1), so where the
+developer chose error handling, the error-handling step adds its reporting handler. Control names follow `form-conventions.md`; these are *not* part of
 `new_procedures` (they live on the form, not in `modRecordFinder`).
 
 **Six entry points touch the finder's state, not four.** The four below rebuild or act on the
