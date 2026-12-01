@@ -106,7 +106,8 @@ is the shipped path and it has to cost nothing.
 
 ## 3. The walkthrough — on `Let me look at them first`
 
-Seven files, one question each, in this order. **The five that shape the build in front of the
+Seven questions, one per file; the error-handling question covers its list of known errors too.
+In this order. **The five that shape the build in front of the
 developer come first**, so they meet each one while the reason for it is visible; the last two are
 part of the same set and are settled now so they are not asked again.
 
@@ -122,7 +123,7 @@ part of the same set and are settled now so they are not asked again.
 
 **Never send the developer off to read a standards file on their own.** Each step below carries the
 plain-words account of what that file covers; that account is what the walkthrough *is*. A developer
-told to go and read seven markdown files has not been walked through anything.
+told to go and read the standards files has not been walked through anything.
 
 `Go back to the previous question` is available on every step here after the first.
 
@@ -203,13 +204,11 @@ written against.
 <details>
 <summary>Tell me more about what happens when something goes wrong</summary>
 
-When the code hits a problem while it is running, two things can happen: a message appears on screen
-so the person knows, and the problem is written down somewhere you can look at afterwards. The rules
-that came with the library do the first and depend on nothing else, so the code works in any
-database as it stands.
-
-If your shop already writes problems down in one place, this is the file to change — and every
-procedure I build for you today will report problems your way instead.
+Some problems a database can predict: two people saving the same thing at once, or a save the
+database refuses. Every template plans for those and answers them the same way whatever you choose.
+For everything else, you'll be asked whether you want the code to handle problems and keep a record
+of them. Change this file, or the list of known problems that comes with it, if your shop handles
+problems its own way, and the code I build for you today will follow it.
 
 </details>
 ```

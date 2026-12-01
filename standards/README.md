@@ -6,7 +6,7 @@ what to replace with their own.
 If you are building something from a template, you don't need to read this file unless you are curious.
 However, we have included clarifying comments to help you interpret what it says, just in case.
 
-**Building from a template?** These seven files decide the part of how your database is
+**Building from a template?** These eight files decide the part of how your database is
 built that the template itself does not settle. That includes what things are called, what extra columns every
 table carries, what happens when something goes wrong, and how the code is laid out. The table below
 says which file covers which, one line each.
@@ -28,7 +28,8 @@ file(s) here and applies them.
 |---|---|---|
 | [`naming-conventions.md`](naming-conventions.md) | `naming-conventions` | Object, table, field/column, and VBA variable naming + the qualified-field rule (Access + SQL Server) |
 | [`audit-columns.md`](audit-columns.md) | `audit-columns` | The `CreatedDate` / `CreatedBy` / `ModifiedDate` / `ModifiedBy` / `AccessTS` set and how it's maintained |
-| [`error-handling.md`](error-handling.md) | `error-handling` | The VBA `errHandler` / central-logging pattern for any code generated alongside |
+| [`error-handling.md`](error-handling.md) | `error-handling` | The errors every template plans for, and the error handling and logging you can choose to add to the code |
+| [`known-errors.md`](known-errors.md) | `known-errors` | The database errors the templates expect, each named in words instead of by number |
 | [`query-style.md`](query-style.md) | `query-style` | How VBA and saved queries write and run SQL — where SQL lives, aliasing/qualification, formatting, safe criteria |
 | [`design-principles.md`](design-principles.md) | `design-principles` | The reasoning behind the specific rules — one-job-per-procedure, separation of concerns, encapsulation, cohesion/coupling, DRY, strong contracts; what generated VBA is shaped by |
 | [`form-conventions.md`](form-conventions.md) | `form-conventions` | Form design defaults (control prefixes, control types, buttons, tab order, sizing) + named form patterns (selector, quick-add, validation highlights; audit display optional) |
@@ -55,7 +56,7 @@ have already built are not changed by this; the new rules apply to what you buil
 
 ## Standards are required for OTS templates to run
 
-While you can use your own standards, the OTS template library depends on these seven standards being
+While you can use your own standards, the OTS template library depends on these eight standards being
 available. Moreover, your standards files must be internally consistent with the way OTS standards
 files are written. If you edit or replace one or more of these standards files, be sure to preserve their shape, i.e. the same sections with similar rules throughout.
 
