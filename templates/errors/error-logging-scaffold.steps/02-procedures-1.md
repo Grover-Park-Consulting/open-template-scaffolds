@@ -126,6 +126,11 @@ containing an apostrophe cannot break it, and this is the one procedure in the a
 not fail on the contents of its own input. It is not a recordset append, which has crashed Access
 inside a Data Macro's save, where the refusing shape logs from.
 
+It writes through **its own workspace**, opened on this file. A row written through `CurrentDb` is
+rolled back with the save or transaction it was called inside, so an error inside a refused save
+would leave no row; through its own workspace the row is kept, for saves by SQL and by bound form
+alike (`error-handling.md` section 9). A linked log table is reached through its link, as before.
+
 ```vba
 Private Function WriteErrorToTable(ByVal lngErrNumber As Long, _
                                    ByVal strErrDescription As String, _
@@ -136,6 +141,7 @@ Private Function WriteErrorToTable(ByVal lngErrNumber As Long, _
                                    ByRef lngLogID As Long) As Boolean
     ' [STANDARDS - error-handling.md] guarded shape: part of the logger. Reports success as a
     '            Boolean instead of raising.
+    Dim ws             As DAO.Workspace
     Dim db             As DAO.Database
     Dim qdf            As DAO.QueryDef
     Dim strUser        As String
@@ -173,7 +179,12 @@ Private Function WriteErrorToTable(ByVal lngErrNumber As Long, _
         strSource = "''"
     End If
 
-    Set db = CurrentDb
+    ' [STANDARDS - error-handling.md 6.1] Its own workspace, so the row is kept when the save or
+    '            transaction this was called inside is refused or rolled back. Through CurrentDb
+    '            it would be rolled back with it.
+    Set ws = DBEngine.CreateWorkspace("wsErrorLog", "admin", vbNullString)
+    Set db = ws.OpenDatabase(CurrentProject.FullName, False, False)
+    If Err.Number <> 0 Then GoTo Cleanup
     Set qdf = db.CreateQueryDef(vbNullString, strParameters & "; " & _
         "INSERT INTO " & ErrorLogTable & " (ErrorNumber, ErrorDescription, ErrorSource, " & _
         "ModuleName, ProcedureName, ErrorLineNumber, ErrorOccurredOn, ErrorUser) " & _
@@ -201,7 +212,10 @@ Private Function WriteErrorToTable(ByVal lngErrNumber As Long, _
 
 Cleanup:
     Set qdf = Nothing
+    If Not db Is Nothing Then db.Close
+    If Not ws Is Nothing Then ws.Close
     Set db = Nothing
+    Set ws = Nothing
 End Function
 ```
 

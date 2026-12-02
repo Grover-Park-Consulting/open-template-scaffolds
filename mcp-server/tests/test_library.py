@@ -192,7 +192,7 @@ class TestPlatformFacts(unittest.TestCase):
         self.assertEqual(dupes, [])
         self.assertIn("recordset-append-crash", facts)
         crash = facts["recordset-append-crash"]["content"]
-        self.assertTrue(crash.startswith("### A recordset append"))
+        self.assertTrue(crash.startswith("### A recordset write"))
         self.assertNotIn("### VBA code import", crash)
         # A section containing code fences still ends at the next heading, not inside a fence.
         dao = facts["dao-table-build"]["content"]

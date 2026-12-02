@@ -3,7 +3,7 @@ template: _materialization
 title: Open Template Scaffolds — Materialization (table-schema + form-spec)
 domain: _meta
 type: spec
-version: 0.19.0
+version: 0.20.0
 status: draft
 ---
 
@@ -26,9 +26,9 @@ status: draft
   - The VBE's ~25 line-continuation limit on one statement (fact `vbe-line-continuation`)
   - ACE rejects an aggregate subquery in an UPDATE's SET clause, and a self-referencing alias (fact `ace-update-aggregate`)
   - A domain function cannot see the work of the transaction it is called inside (fact `domain-function-transaction`)
-  - A row another session holds is refused with an error, and 3188 is the one usually seen (fact `row-lock-errors`)
+  - A row another session holds is refused with an error: 3260 from another process, 3188 inside one (fact `row-lock-errors`)
   - A SQL `INSERT` shortens an over-long text value without an error (fact `sql-insert-truncation`)
-  - A recordset append from code can crash Access when a Data Macro's function reads through `CurrentDb` (fact `recordset-append-crash`)
+  - A recordset write from code can crash Access when the table's Data Macro calls VBA that uses the database (fact `recordset-append-crash`)
   - VBA code import — an import path can corrupt XML entities in a Data Macro's comparison expressions (fact `vba-import-xml-entities`)
   - Opening an existing database that has a startup routine — skip the startup; left to run, it can block, and it is not a dropped connection (fact `open-existing-startup`)
   - Importing a VBA module through an Access MCP server — the encoding, and one wrong document (fact `mcp-module-import`)
@@ -751,15 +751,17 @@ workspace made with `DBEngine.CreateWorkspace` did not cover `CurrentDb` writes,
 created workspace was not undone by a rollback on the default one. In those cases the writes commit
 whatever happens next, `ws.Rollback` rolls back an empty transaction, and nothing is raised or logged.
 
-### A row another session holds is refused with an error, and 3188 is the one usually seen
+### A row another session holds is refused with an error: 3260 from another process, 3188 inside one
 <!-- fact: row-lock-errors -->
 
-When one session holds a row (a recordset `Edit` not yet saved, or a lock taken on purpose) and a
-second session tries to write or lock the same row, the second session gets an error. Error 3188,
-"Could not update; currently locked by another session on this machine", was observed in both builds
-of 2026-10-05. Code that treats a held row as an expected refusal rather than a failure lists 3188
-with 3218, 3260 and 3197, the engine's other lock and write-conflict errors (listed, not all
-observed). `ExpectedRefusal` in `templates/time-off/time-off-ledger-scaffold.md` is a working example.
+When one session holds a row (an edit not yet saved, or a lock taken on purpose) and a second session
+tries to write or lock the same row, the second session gets an error. Where the holder is another
+process (another user, or another Access on this machine) it is 3260, "Could not update; currently
+locked by user ... on machine ...", by recordset and by SQL alike (`known-errors.md`, `RowLocked`).
+Where both sessions are inside one Access process, two workspaces say, it is 3188, "currently locked
+by another session on this machine". Both observed 2026-12-02; 3188 also in both builds of
+2026-10-05. Code that treats a held row as an expected refusal names `DbErr.RowLocked`, and 3188 as
+well where the holder can be in the same process.
 
 **A refused attempt is not quick.** Observed 2026-10-06 with two Access processes: one pessimistic
 `Edit` against a row another session held took about two seconds to fail, because the engine retries
@@ -781,7 +783,7 @@ before the process quits, not after.
 A SQL `INSERT` that puts a value longer than a `Text(n)` field's size into it stores the first n
 characters and raises no error. No Data Macro sees the full value, because the engine shortens it
 first. A bound form and a DAO recordset refuse the same value. Observed in every build that tried it
-since 2026-10-02. A build cannot change this for statements it does not write. Its own SQL checks
+since 2026-10-02, and on 2026-12-02 for `INSERT` and `UPDATE`, literal and parameterised alike. A build cannot change this for statements it does not write. Its own SQL checks
 each value before writing, against the size read from the table (`Field.Size`), not a number copied
 into the code, so a field the developer later widens does not leave a stale limit behind. The design
 tells the developer once: a query or import they write themselves will shorten an over-long value
@@ -799,23 +801,24 @@ error logger, and both silent until a Required column refuses the row:
   parameter. Where an empty string must be kept, an error description being the case that matters,
   write that one value as a delimited literal (`'` doubled inside it).
 
-### A recordset append from code can crash Access when a Data Macro's function reads through `CurrentDb`
+### A recordset write from code can crash Access when the table's Data Macro calls VBA that uses the database
 <!-- fact: recordset-append-crash -->
 
-Observed in two builds, three crashes in all (cold build run 1 on 2026-10-05; a deliberate probe on
-2026-10-06, two of two), Access 16.0.20430. A row added from code by a recordset (`OpenRecordset`,
-`AddNew`, `Update`) to a table whose Before Change Data Macro calls a VBA function that reads through
-`CurrentDb` ends the Access process at `Update`, with no message. Windows logs an access violation in
-`acedao.dll`. With the same table, macro and function, nothing crashed when the row was saved by a
-bound form (a person typing into it, or code saving it) or by a SQL `INSERT`.
+A row added from code by a recordset (`OpenRecordset`, `AddNew`, `Update`) to a table whose Before
+Change Data Macro calls a VBA function that uses the database ends the Access process at `Update`,
+with no message (`-2147417851` through an Access MCP server; an access violation in `acedao.dll` in
+the Windows log). Observed six times in five builds, Access 16: a function reading through
+`CurrentDb` (2026-10-05 and 2026-10-06), writing through `CurrentDb` (2026-12-02, twice, each on a
+fresh database), and writing to another file through its own workspace (2026-12-02). Nothing
+crashed when the function used no database or wrote only a text file, or when the same rows were
+saved by SQL or through a bound form.
 
-So the routes a developer ordinarily uses are safe. The one that fails is a recordset append in code,
-which is not the usual way to add a row. **Add rows from code by a parameterised SQL `INSERT`:** check
-each value against the field's definition first (see the section above), and read a new AutoNumber
-with `SELECT @@IDENTITY` on the same `Database` object. A developer who chooses a recordset append for
-a special case is choosing it deliberately, and the precaution it needs is this: the Data Macro's
-function reads through a separate connection, not `CurrentDb`. That avoided the crash in run 1. What
-inside the append sets it off was not narrowed down.
+**So code writes rows by SQL, never through a recordset** (`query-style.md` section 1;
+`error-handling.md` 7.2, L5): a parameterised `INSERT`, `UPDATE` or `DELETE`, each value checked
+against the field's definition first (see the section above), and a new AutoNumber read with
+`SELECT @@IDENTITY` on the same `Database` object. Recordset edits and deletes were not provoked;
+they are ruled out with appends, because the library does not support a route that was not safe in
+every case tested.
 
 ### VBA code import — an import path can corrupt XML entities in a Data Macro's comparison expressions
 <!-- fact: vba-import-xml-entities route: build -->

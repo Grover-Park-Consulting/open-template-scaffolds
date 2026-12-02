@@ -10,6 +10,11 @@ However, we have included clarifying comments to help you interpret what it says
 where those requests are kept, and how they are written. What the requests themselves are called is
 decided in [`naming-conventions.md`](naming-conventions.md).
 
+One rule you may notice: the code writes to tables with SQL statements, never by stepping through
+the rows one at a time (the database term is a *recordset*). This library does not support writing
+through a recordset, because in our tests it was not safe in every case: it crashed Access when the
+table had a Data Macro that runs code. Typing into a form is not affected.
+
 You do not have to do anything with this information to use the templates. The rules apply to the code you receive
 whether or not you read these files.
 
@@ -44,6 +49,14 @@ From here on, this file contains instructions for the AI.
   engine executes it — faster than pulling rows into Access to process, and the only way to reach
   server-side features. Jet parameters don't apply; the SQL is sent as-is.
 - Execute action SQL with `db.Execute strSQL, dbFailOnError [+ dbSeeChanges]`.
+- **Write rows by SQL: a parameterised `INSERT`, `UPDATE` or `DELETE` (section 4), never a DAO
+  recordset's `AddNew`, `Edit` or `Delete`.** Writing through a recordset is not supported: it was
+  not safe in every case tested, and crashed Access when the table's Data Macro calls VBA that uses the
+  database (`_materialization.md`, fact `recordset-append-crash`). `check_vba` and `validate` fail on
+  it (`error-handling.md` 7.2, L5). A bound form is the person's route and is unaffected.
+- **Existing code that writes through a recordset is the developer's.** Where a build touches a table
+  such code writes, say once that this library does not support that route and cannot promise its
+  output works with it. Change that code only if the developer asks.
 
 ---
 

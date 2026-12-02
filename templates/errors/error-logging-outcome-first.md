@@ -4,9 +4,9 @@ title: Error Logging — outcome-first method
 domain: errors
 type: outcome-first
 error_handling_template: true
-version: 0.4.0
+version: 0.4.1
 status: stable
-status_fingerprint: "c928b3a85763"
+status_fingerprint: "bf373050525a"
 implements: error-logging-schema
 platform_facts: [target-file, sql-insert-truncation, host-helper-reuse, recordset-append-crash]
 steps: [01-checks, 02-tables, 03-code, 04-run-the-checks]
@@ -41,7 +41,7 @@ related:
 
 # Error Logging — outcome-first method
 
-**Status last determined:** 2026-11-26.
+**Status last determined:** 2026-12-02.
 
 **Who reads this.** Everything from *Intent* down to *Standards Layer* is written for the developer
 whose database this is. The section after that is addressed to the AI assistant building it, and
@@ -141,7 +141,8 @@ database that behaves the same way. The following must be true of every build:
   in its own words. Every other caller gets what you chose to show.
 - Recording works from inside a save that a Data Macro is handling, because code a Data Macro calls
   records its failures from there. The write is a parameterised statement, never a recordset append,
-  which has crashed Access in that position (fact `recordset-append-crash`).
+  which has crashed Access in that position (fact `recordset-append-crash`). It goes through its own
+  connection to the database, so the record is kept when the save it was made inside is refused.
 - Whatever creates the log table and the logging code is safe to run more than once. A second run
   reports what already exists rather than duplicating it.
 - Nothing here interrupts the person using the application beyond what they chose under *Information

@@ -4,9 +4,9 @@ title: Error Logging — VBA Scaffold
 domain: errors
 type: vba-scaffold
 error_handling_template: true
-version: 0.14.0
+version: 0.15.0
 status: review
-status_fingerprint: "e4431f1e85cf"
+status_fingerprint: "c2e9d658ba32"
 implements: error-logging-schema
 requires_tables:
   - tblErrorLog
@@ -62,7 +62,7 @@ related:
 
 # Error Logging — VBA Scaffold
 
-**Status last determined:** 2026-11-26.
+**Status last determined:** 2026-12-02.
 
 **Who reads this:** the AI assistant, building this alongside the developer who asked for it.
 

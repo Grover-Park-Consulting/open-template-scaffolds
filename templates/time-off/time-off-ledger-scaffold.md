@@ -4,9 +4,9 @@ title: Time Off Ledger — VBA Scaffold
 domain: time-off
 type: vba-scaffold
 data_macro_functions: [TimeOffEntryCheck]
-version: 0.8.1
+version: 0.9.0
 status: review
-status_fingerprint: "ca52a4d84995"
+status_fingerprint: "aa4f1895fb94"
 implements: time-off-ledger-schema
 requires_tables:
   - tlkpTimeOffCategory
@@ -57,13 +57,19 @@ warnings:
     returns a wrong answer without raising anything. See error-handling.md 4.2.
   - CheckHook is empty in the delivered database and only a check copy fills it in. Delivering it
     filled in would run test code on every posting.
+  - Code writes ledger rows by SQL. This library does not support writing tblTimeOffEntry, or any
+    table whose Data Macro calls code, through a DAO recordset (AddNew, Edit, Delete), because it was
+    not safe in every case tested; and crashed Access when the macro's function used the database, as
+    TimeOffEntryCheck does. A person typing into a form is not affected. Where the developer's own
+    code writes the ledger through a recordset, tell them once that the route is not supported and
+    the build cannot promise to work with it (query-style.md section 1).
 related:
   - "time-off-ledger-outcome-first — the same ledger, produced by an open route in place of these skeletons. The promise is identical and each template says so. It carries the checks this one is validated against."
 ---
 
 # Time Off Ledger — VBA Scaffold
 
-**Status last determined:** 2026-12-01.
+**Status last determined:** 2026-12-02.
 
 **Who reads this:** the AI assistant, building this alongside the developer who asked for it.
 

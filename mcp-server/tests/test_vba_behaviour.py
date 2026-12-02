@@ -182,6 +182,14 @@ End Sub
         code = "Private Sub X()\n    GoSub Y\nY:\n    Return\nEnd Sub\n"
         self.assertIn("L4", codes(check(code)))
 
+    def test_recordset_write_is_refused(self):
+        for line in ("rs.AddNew", "rs.Edit", "rs.Delete", "    .AddNew", "rs.Edit: rs!X = 1"):
+            code = f"Private Sub X()\n    {line}\nEnd Sub\n"
+            self.assertIn("L5", codes(check(code)), line)
+        for line in ('db.TableDefs.Delete "tblX"', 'fso.DeleteFile "x"', "rs.MoveNext"):
+            code = f"Private Sub X()\n    {line}\nEnd Sub\n"
+            self.assertNotIn("L5", codes(check(code)), line)
+
     def test_bare_number_and_unknown_member(self):
         code = ONE_STATEMENT.replace("Case DbErr.DuplicateKey", "Case 3022")
         self.assertIn("L1", codes(check(code)))

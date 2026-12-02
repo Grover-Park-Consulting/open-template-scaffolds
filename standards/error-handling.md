@@ -286,7 +286,9 @@ error-handling step added, and the trap in each function a Data Macro calls (4.3
   Rename nothing of theirs; rename ours to match.
 - **Ours:** built from `error-logging-schema` and `error-logging-scaffold` before this step.
   `LogError(strModule, strProcedure, lngLine, Optional booShow As Boolean = True) As Long` writes
-  one row by a parameterised `INSERT` and returns its reference.
+  one row by a parameterised `INSERT` and returns its reference. It writes through its own
+  workspace, so the row is kept when the save or transaction it was called inside is refused or
+  rolled back; a row written through `CurrentDb` would go with it.
 
 ### 6.2 What the step changes
 
@@ -296,6 +298,9 @@ error-handling step added, and the trap in each function a Data Macro calls (4.3
 | Answering handler | Log quietly; the answer is unchanged |
 | Function a Data Macro calls (4.3) | Log quietly in `NotChecked`; the sentence carries the reference |
 | Propagating handler | Nothing: the error is logged once, where it is reported |
+
+Where the developer's own logger writes through `CurrentDb`, a 4.3 trap's row is lost when code's
+save is refused or rolled back. Say so once when adopting it; their logger is still taken whole.
 
 ```vba
 errHandler:
@@ -345,10 +350,11 @@ follows: no `GoSub`, no `Resume` outside a handler.
 | L2 | Template code carries no error handler, logger call or error message box of its own |
 | L3 | A deliberate raise uses a named constant in the stop (513–999) or refusal (1000–1999) range |
 | L4 | **`GoSub` is never used**, for error handling or anything else. A developer's own code is theirs |
+| L5 | **Rows are written by SQL**, never by a DAO recordset's `AddNew`, `Edit` or `Delete` (`query-style.md` section 1) |
 
 A template names the functions its Data Macros call in its front matter (`data_macro_functions`),
 and a template about error handling itself sets `error_handling_template: true`, which exempts it
-from everything here but L4.
+from everything here but L4 and L5.
 
 ### 7.3 The build, on the code it writes
 
@@ -393,10 +399,11 @@ Each fact below is relied on above. Unverified facts are confirmed before this s
 
 | Fact | Used in | Status |
 |---|---|---|
-| A sentence a Data Macro raises with `RaiseError` reaches code as error 3939 carrying that sentence | 4.4 | Unverified |
-| With no error handling, a fault inside a function a Data Macro calls still leaves the save refused and the record unsaved | 4.3, 3 | Unverified |
-| The numbers in `known-errors.md` | 4.5 | Unverified |
-| `Err.Raise` after `Resume` to a label, outside the handler, reaches the procedure's own `errHandler` when one is active | 4.1, 4.2, 5.2 | Unverified |
-| Our logger's parameterised `INSERT` works when called from inside a Data Macro's save | 6.2 | Unverified |
-| A bound form shows Access's own dialog for a Data Macro refusal, and its Error event can replace the wording | 4.3 | Unverified |
+| A sentence a Data Macro raises with `RaiseError` reaches code as error 3939 carrying that sentence; the macro's own number is not passed on | 4.4 | Verified 2026-12-02 |
+| With no error handling, a fault inside a function a Data Macro calls still leaves the save refused and the record unsaved; VBA stops on its own run-time error message | 4.3, 3 | Verified 2026-12-02 |
+| The numbers in `known-errors.md` | 4.5 | Verified where its Verified column says so |
+| `Err.Raise` after `Resume` to a label, outside the handler, reaches the procedure's own `errHandler` when one is active | 4.1, 4.2, 5.2 | Verified 2026-12-02 |
+| A log row written through its own workspace from inside a Data Macro's save is kept when the save is refused or rolled back, for saves by SQL and by bound form; through `CurrentDb` it is lost when code's SQL save is refused | 6.1, 6.2 | Verified 2026-12-02 |
+| Code that writes through a DAO recordset to a table whose Data Macro calls VBA that uses the database can crash Access | 7.2 (L5) | Verified 2026-12-02 |
+| A bound form shows Access's own dialog for a Data Macro refusal, and its Error event can replace the wording | 4.3 | Verified 2026-12-02 |
 | `Erl` returns the last numbered line that ran, and 0 where none is numbered | 5.4 | Known (documented VBA behaviour) |

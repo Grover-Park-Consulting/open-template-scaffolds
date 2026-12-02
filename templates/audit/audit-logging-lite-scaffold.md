@@ -4,15 +4,15 @@ title: Access Audit Logging (Lite) — VBA Scaffold
 domain: audit
 type: vba-scaffold
 data_macro_functions: [BackupLongTextFieldsDM, AuditUser]
-version: 0.25.0
+version: 0.26.0
 status: review
-status_fingerprint: "64eee5d4c187"
+status_fingerprint: "4acbe0eb094f"
 implements: audit-logging-lite-schema
 requires_tables:
   - tblAuditLog
   - tblLongTextBackup
   - tblAuditLogConfig
-platform_facts: [target-file, sql-insert-truncation, data-macro-rules.rules, data-macro-rules.existing, domain-function-transaction]
+platform_facts: [target-file, sql-insert-truncation, data-macro-rules.rules, data-macro-rules.existing, domain-function-transaction, recordset-append-crash]
 steps: [00-procedures, 01-wizard-questions, 02-before-the-modules, 03-sample-tables-and-readiness, 04-audit-tables-and-config, 05-generator, 06-create-all-data-macros, 07-after-macro-builders, 08-before-macro-builders, 09-long-text-admin-verify, 10-run-the-sequence, 11-checks]
 standards_layer:
   - error-handling
@@ -147,11 +147,17 @@ warnings:
     of which this one does. Both write the same columns, so the change is easy to miss. The generator
     backs up a table's existing macros automatically before replacing them, but nothing restores that
     logic afterward; re-adding it is the developer's call. Check for this specifically on Path B.
+  - Audited tables are written by SQL or through forms. This library does not support writing a
+    table whose Data Macro calls code through a DAO recordset (AddNew, Edit, Delete), because it was
+    not safe in every case tested; and crashed Access when the macro's function used the database, as
+    BackupLongTextFieldsDM does on a table with a Long Text field. Where the developer's own code
+    writes an audited table through a recordset, tell them once that the route is not supported and
+    the build cannot promise to work with it (query-style.md section 1).
 ---
 
 # Access Audit Logging (Lite) — VBA Scaffold
 
-**Status last determined:** 2026-12-01.
+**Status last determined:** 2026-12-02.
 
 ## Contents
 

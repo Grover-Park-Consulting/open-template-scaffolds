@@ -21,6 +21,7 @@ Layout checks, for conventions that are not behaviour:
   L2  template code carries no error handling of its own (template mode only)
   L3  deliberate raises use named constants in the stated ranges
   L4  no GoSub, ever
+  L5  rows are written by SQL, never by a DAO recordset's AddNew, Edit or Delete
 
 Code the tracer cannot follow is reported (B0), never passed.
 """
@@ -685,6 +686,12 @@ def layout_findings(code: str, members: dict[str, int], template_mode: bool) -> 
         low = text.lower()
         if re.search(r"\bgosub\b", low):
             out.append(("L4", f"line {n}: GoSub is never used"))
+        # A recordset write: .AddNew / .Edit / .Delete called with no arguments. A collection's
+        # Delete takes a name (TableDefs.Delete "x"), so it is not caught.
+        m = re.search(r"\.(addnew|edit|delete)\s*(?:$|:|'|\(\s*\))", low)
+        if m:
+            out.append(("L5", f"line {n}: rows are written by SQL, never by a recordset's "
+                              f".{m.group(1).capitalize()} (query-style.md section 1)"))
         if template_mode:
             if re.match(r"^errhandler:", low):
                 out.append(("L2", f"line {n}: template code carries no error handler; the "

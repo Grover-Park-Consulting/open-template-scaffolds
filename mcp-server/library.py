@@ -1126,11 +1126,11 @@ def _declarations(text: str) -> dict[str, str]:
 def _error_handling_errors(front: dict, text: str) -> list[str]:
     """EH: the behaviour and layout checks of error-handling.md section 7.1, over every vba block
     in the master and its steps. A template about error handling itself is exempt, except from
-    the GoSub ban."""
+    the GoSub ban and the recordset-write ban."""
     import vba_behaviour
     found = vba_behaviour.check_template_text(text, front.get("data_macro_functions") or ())
     if front.get("error_handling_template") is True:
-        found = [f for f in found if f.startswith("L4")]
+        found = [f for f in found if f.startswith(("L4", "L5"))]
     return ["EH " + f for f in found]
 
 
