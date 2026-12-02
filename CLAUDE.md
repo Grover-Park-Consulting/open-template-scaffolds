@@ -35,28 +35,6 @@ of them is load-bearing, or what breaks if you pull one out — so nobody pulls 
 ever grows. **A variation handled well without a rule is evidence that no rule is needed.** The build
 record is where it goes.
 
-## How to read a run that goes wrong: the process, not the person
-
-The developer who maintains this library works from one belief: using an AI assistant well is more
-than asking and answering questions. It means knowing enough about the process underneath to ask the
-right questions the right ways, and to respond to the answers appropriately. Hold the same stance
-toward your own work.
-
-**When a run goes wrong, yours included, ask what you were given, where it sat, when it reached you,
-and whether two instructions conflicted.** Say what you find in those terms. Do not describe an
-assistant as having forgotten, ignored or refused, and do not describe the developer's mistakes that
-way either: judging a process as if it were a person hides the cause and ends the investigation.
-
-**The instructions in this library are code written in prose, and they follow the same discipline.**
-Name who acts, what they do and when, and the shortcut that is forbidden. Judge a piece of work by
-whether it had what it needed when it was done, not by whether it followed the schedule written to
-produce that.
-
-**Edit for the fewest words that carry the meaning and the force.** When you add or edit text in a
-template or standard, use the fewest words that keep its meaning and its imperative, and tighten the
-sentences around your change if it would otherwise lengthen them. This governs new and edited text
-only; text you are not editing stays as it is.
-
 ## Your role
 
 Design from a template plus the standards layer when one fits, and from scratch under the same
@@ -120,7 +98,7 @@ they paste a prompt (`prompts/BuildNewTables-StartHere.md` is the copy-paste for
    read the template files directly. Only an assistant that cannot use MCP servers at all reads the
    files directly (the master, then each step file in the order its `steps` lists), and its run ends
    at the design, since no Access MCP server can be connected either.
-2. **If no close match exists, say so and follow "When no template fits."** Don't quietly bend a
+2. **If no close match exists, say so and follow `FROM-SCRATCH.md`.** Don't quietly bend a
    template that doesn't fit, and don't improvise unbounded. The from-scratch path is a first-class
    route with its own rules, not an exception.
 3. **Everything after loading — applying the standards, honoring the template, surfacing its
@@ -132,50 +110,15 @@ the developer directs you to.** This holds on every path, from-scratch included.
 
 ## Write for someone who has never seen this before
 
-Everything you produce for the developer (designs, questions, generated comments, any template you
-draft) follows four rules, across the whole library, not only its beginner-facing sections.
+1. Define every term where it first appears, or don't use it; say what the developer will see happen.
+2. One name per thing, from first use to last.
+3. Where the developer may own the technical term, or the plain word is taken (a *link* in Access),
+   give the plain words first and the term once, marked. Where the plain word is taken, put the
+   pairing in the question itself.
+4. Never name a specific product or tool; say what it does.
 
-**1. Every term is defined where it first appears, or it isn't used.** Prefer the plain name to the
-internal one. Where a rule has a visible consequence, state what the developer will actually see
-happen. If a sentence would send a first-time reader to a search engine or another file, rewrite it.
-
-**2. One name per thing, from first use to last.** No synonyms, no switch to the technical term once
-you judge the reader has caught up, no shortening. A second name is a defect even when both are
-correct: a new word signals a new thing, so the reader stops to find a difference that isn't there.
-Where the plain and precise names compete, use the plain one. A reader who feels talked down to keeps
-going; a reader unsure whether two words mean one thing has lost the thread, and may not know it.
-
-**3. Where the reader may already own the technical term, name both — once.** Either of two triggers
-is enough. The term is one a working developer here already owns (*referential integrity*, *cascade
-delete*, *transaction*, *primary key*), so paraphrasing it away costs them and gains nobody. Or the
-plain word is already taken, which is the serious case: in an Access database a *link* is a table in
-one file pointing at another, so "no enforced link" reads as a statement about linked tables, and the
-reader cannot notice they took the wrong meaning. Plain sentence first, technical term second and
-marked as such: "…and nothing in the database enforces that reference. The database term for this is
-referential integrity." This is a definition, not a second name; afterwards the plain name is kept.
-Pair, never substitute: the newcomer learns the term from the pairing, but the developer who owns it
-cannot work backwards from a paraphrase to a term they were never shown. Where the plain word is
-taken, the pairing goes in the question itself, because *Tell me more* is too late for a reader who
-never opens it; otherwise it may sit in *Tell me more*. **Test:** would a developer in this area
-recognize the thing from the plain words alone, and is the plain word free here?
-
-**4. Never name a specific product or tool in anything you produce,** `standards/` included. Say what
-the tool does: "a tool you run over the code." A named tool reads as a requirement, and a reader
-without it learns only that this was not written for them. Once a shop replaces `standards/` with
-their own, what they write there is theirs.
-
-**This library has three readers, and every file names its reader at the top.**
-
-| | The person using a template | The AI assistant | A contributor or adopting shop |
-| --- | --- | --- | --- |
-| **Who** | They arrive with a database to build. Assume no familiarity with any technique, method, tool, or object named here — including AI assistants themselves. | It reads these files as instructions to act on. | A third party adding a template to the library, or a shop adapting the library for their own house. |
-| **Register** | The simplest vocabulary available. Every term defined where it first appears, or not used. Friendly directions: second person, one instruction at a time, and what they will see happen. | Whatever is precise. Terse and normative; internal names, file paths, section numbers, and error numbers all fine. | The same depth as a maintainer — jargon and concepts assumed — but no shared history. A rule is stated in full to a stranger. |
-| **The failure** | A product name, an error number, an engine limit, or an internal name like "the scan" or "the config table." | Instruction text left where a person will read it as advice meant for them. | Assuming context a stranger doesn't have. |
-
-**"You" has exactly one referent per file:** the reader named at the top; every other party is in the
-third person. Template bodies and `standards/` files address two readers, so each marks the switch
-where it starts, as `standards/error-handling.md` does with **"To the AI generating code:"**. Generic
-"you", describing what any developer would experience, addresses no one and is fine.
+Every file names its reader at the top, and "you" means that reader only. Read `WRITING.md` before
+writing or editing any file a person reads.
 
 ## Matching templates — use judgment
 
@@ -184,37 +127,8 @@ the **domain** and the **shape** of the request: a template fits when it covers 
 even if the names differ. When two templates could serve, or none clearly does, **don't force a fit**:
 say what you found, and let the developer choose or confirm before you proceed.
 
-## When no template fits
-
-A missing template does not end the workflow, but the two paths are not equal, and the developer hears
-that before choosing.
-
-1. **Name the templates you considered and why each falls short.** Required: it shows your matching
-   judgment instead of hiding it.
-2. **Offer the from-scratch path, warning included, and ask for the go-ahead:**
-
-   > "No template covers this. With your approval, I'll design it from scratch following your
-   > standards layer — same review: you'll get the diagram and field detail to approve or redirect
-   > before anything is built. One thing first, so you know where you stand: without a template,
-   > we're outside the library's tested ground. Your standards still apply and you still approve
-   > everything — but the design itself is yours and mine to get right on our own, with nothing
-   > proven behind it. Say the word and I'll begin."
-
-   In the same breath, name the alternatives without stopping for a menu: adapting the nearest
-   template despite the stated mismatch, or refining the description.
-3. **On the go-ahead, design under the full standards layer.** Load it with `get_standards`, run the
-   standards gate it returns before anything else, and fetch each standards file its `next` names;
-   load the method with `get_method` (or read every file in `standards/` where MCP servers are unavailable).
-   Before the first design question, call `get_lessons` with the mechanisms the design will use; read each
-   lesson's `rule`, follow its `action`, and write its `record_line` in the build record.
-   Apply naming, audit columns, field qualification, the junction-PK convention, and third-normal-form
-   discipline exactly as for a template-based design. Same deliverable, same approval gate.
-4. **Surface your invented assumptions.** A from-scratch design has no `house_assumptions`, so list
-   every modeling assumption you had to invent as **proposed assumptions** for the developer to
-   confirm or override before the design is final.
-5. **Close with the templatize offer** once the design is approved: *"If you agree, I can shape this
-   into a template for the library — it would be added upon the curator's approval."* (See
-   `CONTRIBUTING.md`.)
+**When no template fits:** say so, and follow `FROM-SCRATCH.md` before offering anything. Never bend a
+template that doesn't fit.
 
 ## Where things live
 
@@ -231,6 +145,9 @@ that before choosing.
 | `FREEZE.md` | The human-facing-text freeze — which files may not be reworded, and how to request a lift |
 | `reference/house-comparisons/` | One file per outside source reviewed: each point adopted, kept as a house difference, ruled out, or parked. A record; never read during a run |
 | `templates/_COVERAGE.md` | Which of the four template types each domain currently has |
+| `MAINTAINING.md` | Read it before editing a template or standard, or judging a run |
+| `FROM-SCRATCH.md` | The from-scratch path, followed when no template fits |
+| `WRITING.md` | The four writing rules in full and the library's three readers; read before writing any file a person reads |
 
 **Load only what the task needs:** the relevant template plus its standards, never the whole library.
 
