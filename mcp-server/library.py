@@ -254,6 +254,18 @@ RESPONSE_LIMIT = 45000
 TARGETS = ("", "access", "sqlserver")
 # Standards read while building; every other standard arrives before the design.
 _BUILD_STANDARDS = ("query-style",)
+# A standard that names another for what it uses arrives with it: error-handling names every
+# planned error through known-errors.md (section 4.5), so a run never has to go looking for it.
+_COMPANION_STANDARDS = {"error-handling": ("known-errors",)}
+
+
+def _with_companions(layer: list[str]) -> list[str]:
+    out: list[str] = []
+    for name in layer:
+        for s in (name, *_COMPANION_STANDARDS.get(name, ())):
+            if s not in out and (s == name or s not in layer):
+                out.append(s)
+    return out
 # ST: every template declares steps. Off until the rollout finishes, as FM9 was.
 REQUIRE_STEPS = False
 
@@ -470,7 +482,7 @@ def plan(path: Path, front: dict, body: str, target: str = "") -> list[dict]:
     (that route only) or "code" (the code-writing parts both routes share). The
     master lists the handover route only as far as the design phase.
     """
-    layer = [str(s) for s in front.get("standards_layer") or []]
+    layer = _with_companions([str(s) for s in front.get("standards_layer") or []])
     steps = read_steps(path, front)
     facts, _ = _facts(front.get("platform_facts"), target)
     design_facts = [f for f in facts if f["route"] != "build"]

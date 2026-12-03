@@ -255,7 +255,9 @@ class TestGetTemplate(unittest.TestCase):
             parts = walk(t["template"])
             front = parts[0]["front_matter"]
             stds = [s["name"] for p in parts for s in p.get("standards", [])]
-            self.assertEqual(sorted(stds), sorted(front["standards_layer"]), t["template"])
+            layer = front["standards_layer"]
+            self.assertEqual(sorted(stds), sorted(layer + (["known-errors"] if "error-handling" in layer else [])),
+                             t["template"])
             # Several children of one fact arrive as one entry whose id lists them.
             facts = {i for p in parts for f in p.get("platform_facts", []) for i in f["id"].split(", ")}
             self.assertTrue(set(front["platform_facts"]) <= facts, t["template"])
@@ -340,7 +342,8 @@ class TestGetTemplate(unittest.TestCase):
         self.assertTrue(last)
         for p in last:
             names = {s["name"] for s in p["standards_in_force"]}
-            self.assertEqual(names, set(parts[0]["front_matter"]["standards_layer"]))
+            layer = parts[0]["front_matter"]["standards_layer"]
+            self.assertEqual(names, set(layer) | ({"known-errors"} if "error-handling" in layer else set()))
             for s in p["standards_in_force"]:
                 self.assertTrue(s["sections"], s["name"])
             self.assertIn("fetch that part again", p["standards_note"])

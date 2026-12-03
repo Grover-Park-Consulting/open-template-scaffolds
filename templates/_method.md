@@ -821,8 +821,9 @@ sentence: the backup stop is in the code, and importing it is their permission.
 
 1. Write the code as files the developer can import: Access objects as text files in the format
    `LoadFromText` reads, code modules as importable files, SQL as script files. Take each format from
-   the platform facts you were given; invent none. Before writing the files, run the
-   error-handling and logging steps where chosen, then `check_vba`, as `build-route` says.
+   the platform facts you were given; invent none. Write the template's code first. Then run the
+   error-handling step and the logging step over it, where chosen; then `check_vba`; then write the
+   files.
 2. **Mark every file you hand over as proposed code.** Put `PROPOSED CODE: not tested or run in a
    live database.` as a comment on the first line its format allows one without changing what
    imports: in a module, the line after its `Attribute` lines. A Data Macro document and a macro's
