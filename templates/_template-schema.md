@@ -67,7 +67,7 @@ existing template files to see how they are applied as an example. However, **be
 - **Location:** `templates/<domain>/<name>.md`. Files prefixed `_` (e.g. this one) are
   library infrastructure, not domain templates.
 - **One template per file.** A template defines one cohesive artifact set for one domain.
-- **Single source of truth:** the file *is* the template. CLAUDE.md and the template library
+- **Single source of truth:** the file *is* the template. `AGENTS.md` and the template library
   MCP server are readers of it, never separate copies.
 - **Write for a reader who has never seen this system.** Every term is defined where it first
   appears. Templates do not use undefined jargon, coined labels the reader has to look up, or

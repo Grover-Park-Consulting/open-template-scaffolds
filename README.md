@@ -277,7 +277,8 @@ You only need to act on a few of these items. Your AI reads the rest for you or 
 | `templates/` | The designs your AI builds from | Not necessary, only the AI needs to read these |
 | `build-records/` | Accumulated records from past builds, one folder per template | Not necessary, your AI reads it before building and adds to it after |
 | `standards/` | The default conventions your AI applies | Not necessary unless you edit or swap in your own (later) |
-| `CLAUDE.md` | Instructions your AI picks up on its own | No, leave it to the AI|
+| `AGENTS.md` | Instructions your AI picks up on its own | No, leave it to the AI|
+| `CLAUDE.md`, `GEMINI.md` | One line each, sending Claude and Gemini to `AGENTS.md` | No |
 | `mcp-server/` | An optional server that lets your AI look up templates and standards directly. It cannot change your database. | Only if you choose it. It has its own README; it's not needed to start |
 | `CONTRIBUTING.md`, `LICENSE` | For people adding templates; the license | Not until you are ready to share a template you created |
 

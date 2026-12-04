@@ -198,7 +198,7 @@ The library resists new rules, and a submission that proposes one is the likelie
 back on. Worth knowing why before you write it, because the reasoning isn't obvious and the proposal
 always looks free.
 
-These files aren't documentation. `CLAUDE.md` is read in full at the start of every run, and the
+These files aren't documentation. `AGENTS.md` is read in full at the start of every run, and the
 format specs are read whole every time a template is built from them, by something that acts on them
 immediately. A rule added to cover one variation costs a little of the judgment that handles the next
 one, and rules accumulate far faster than they are ever removed. What they make is a **code wad** —

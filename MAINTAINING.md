@@ -1,7 +1,7 @@
 # Maintaining the Library — Instructions for AI Assistants
 
 **Who reads this:** the AI assistant, before editing a template or standard in this library, or
-judging a run. `CLAUDE.md` points here.
+judging a run. `AGENTS.md` points here.
 
 ## How to read a run that goes wrong: the process, not the person
 

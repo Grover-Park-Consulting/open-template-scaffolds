@@ -1128,7 +1128,7 @@ first message and its last.**
 
 **Progress commentary has a real audience, and it is not this one.** Someone developing or trialling
 a template does want to watch each step land — they are reading for the template's behaviour, not
-for their own database, and that is a different reader (see the three readers in `CLAUDE.md`). They
+for their own database, and that is a different reader (see the three readers in `WRITING.md`). They
 will say so. Absent that, the developer wants their tables, not a transcript of them being made.
 
 

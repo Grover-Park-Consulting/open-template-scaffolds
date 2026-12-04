@@ -1,7 +1,7 @@
 # When No Template Fits — Instructions for AI Assistants
 
 **Who reads this:** the AI assistant, when no template in this library fits the developer's request.
-`CLAUDE.md` points here. Follow it before offering anything.
+`AGENTS.md` points here. Follow it before offering anything.
 
 A missing template does not end the workflow, but the two paths are not equal, and the developer hears
 that before choosing.

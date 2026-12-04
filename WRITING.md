@@ -1,7 +1,7 @@
 # Writing for Someone Who Has Never Seen This Before — Instructions for AI Assistants
 
 **Who reads this:** the AI assistant, before writing or editing any file a person reads, and before
-producing anything for the developer. `CLAUDE.md` carries the four rules in one line each; this file
+producing anything for the developer. `AGENTS.md` carries the four rules in one line each; this file
 holds them in full.
 
 Everything you produce for the developer (designs, questions, generated comments, any template you

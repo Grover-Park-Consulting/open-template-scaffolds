@@ -71,7 +71,7 @@ The 2026-08-26 pass covered these 18 files:
 - `examples/northwind-stocktake/prompt.md`
 - `examples/northwind-stocktake/output.md`
 
-**`CLAUDE.md` is not in this list.** It is project instructions, not part of the readability pass,
+**`AGENTS.md` is not in this list,** nor are the one-line `CLAUDE.md` and `GEMINI.md` that point to it. It is project instructions, not part of the readability pass,
 and has never needed a lift.
 
 **The three `templates/audit/` files are not in this list either**, and whether they should be was
