@@ -68,7 +68,8 @@ The server doesn't do anything on its own — an **AI client** (the app you chat
 uses its tools. "Registering" it just means telling your client how to start it. You do this **once**
 per client.
 
-The following registration steps for Claude clients will be similar to most other clients.
+`setup.ps1` prints the exact line for each client below, with this copy's real path filled in, and
+offers to run it for you where the client has a command for that.
 
 **Claude Code — automatic, nothing to paste.** This library ships a `.mcp.json` at its root, so when
 you open the library folder in Claude Code it offers the `open-template-scaffolds` server on its own.
@@ -91,6 +92,25 @@ save it, and close it. That's the whole job.
   file, then close Claude Desktop and open it again.
 
 **Be very careful not to change anything else in `claude_desktop_config.json`. It would be a good idea to make a back up copy before editing it.**
+
+**Codex — one command.** In a terminal:
+`codex mcp add open-template-scaffolds -- python "<full path>\server.py"`. Codex keeps the entry in
+its own settings file (`config.toml` in the `.codex` folder in your user folder). Start a new Codex
+session to pick it up.
+
+**Gemini CLI — one command.** In a terminal:
+`gemini mcp add -s user open-template-scaffolds python "<full path>\server.py"`. Start a new
+Gemini session to pick it up.
+
+**OpenCode — add a few lines to a small settings file.** In `opencode.json` (in the folder you open
+OpenCode in, or `opencode.json` in the `.config\opencode` folder in your user folder, for every
+project), add an `open-template-scaffolds` entry inside `mcp`, with `"type": "local"` and
+`"command": ["python", "<full path>\\server.py"]`. **Back the file up before editing it, and change
+nothing else in it.**
+
+**GitHub Copilot in VS Code — a guided command.** Open the Command Palette (Ctrl+Shift+P), run
+**MCP: Add Server**, choose a command (stdio) server, name it `open-template-scaffolds`, and enter
+`python "<full path>\server.py"`.
 
 **Any other MCP client** — the pattern is identical: a server named `open-template-scaffolds`, started
 with `python <full path>\server.py`. `setup.ps1` prints that exact path; check your client's own

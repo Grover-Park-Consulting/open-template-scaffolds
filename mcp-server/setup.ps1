@@ -5,7 +5,7 @@
 .DESCRIPTION
     Checks for Python, installs the server's dependencies, and PRINTS the exact,
     ready-to-paste configuration for your AI client with the real path already
-    filled in. For Claude Code it also OFFERS to register the server for you, and
+    filled in. For Claude Code, Codex and Gemini CLI it also OFFERS to register the server for you, and
     does so only if you answer Y; nothing on your machine is changed without your
     say-so. Registering with the full path works wherever the library sits,
     including as a subfolder of another project.
@@ -109,6 +109,62 @@ Write-Host $snippet -ForegroundColor Green
 Write-Host ""
 Write-Host "(If 'mcpServers' doesn't exist yet, wrap it:  { `"mcpServers`": { ...above... } } )"
 Write-Host "Save the file and restart Claude Desktop."
+
+function Request-Registration($tool, $label, [string[]]$cmdArgs) {
+    if (Get-Command $tool -ErrorAction SilentlyContinue) {
+        $answer = Read-Host "Register it now for $($label)? (Y/N)"
+        if ($answer -match '^[Yy]') {
+            & $tool @cmdArgs
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "Registered. Start a new $label session to pick it up." -ForegroundColor Green
+            } else {
+                Write-Host "Registration did not succeed (exit code $LASTEXITCODE). Run the command above yourself." -ForegroundColor Red
+            }
+        } else {
+            Write-Host "Not registered. Run the command above whenever you are ready."
+        }
+    } else {
+        Write-Host "(The '$tool' command was not found, so run the line above once $label is installed.)"
+    }
+}
+
+Write-Host ""
+Write-Host "-- Codex -------------------------------------------------------------" -ForegroundColor White
+Write-Host "Register the server for every project on this machine:"
+Write-Host ""
+Write-Host "    codex mcp add open-template-scaffolds -- python `"$ServerPyFwd`"" -ForegroundColor Green
+Write-Host ""
+Request-Registration 'codex' 'Codex' @('mcp', 'add', 'open-template-scaffolds', '--', 'python', $ServerPyFwd)
+
+Write-Host ""
+Write-Host "-- Gemini CLI --------------------------------------------------------" -ForegroundColor White
+Write-Host "Register the server for every project on this machine:"
+Write-Host ""
+Write-Host "    gemini mcp add -s user open-template-scaffolds python `"$ServerPyFwd`"" -ForegroundColor Green
+Write-Host ""
+Request-Registration 'gemini' 'Gemini CLI' @('mcp', 'add', '-s', 'user', 'open-template-scaffolds', 'python', $ServerPyFwd)
+
+Write-Host ""
+Write-Host "-- OpenCode (paste this block) ---------------------------------------" -ForegroundColor White
+Write-Host "Add this entry inside the 'mcp' object of opencode.json (in the folder you open"
+Write-Host "OpenCode in, or ~/.config/opencode/opencode.json for every project). Back the file up first:"
+Write-Host ""
+$ocSnippet = @"
+    "open-template-scaffolds": {
+      "type": "local",
+      "command": ["python", "$ServerPyFwd"]
+    }
+"@
+Write-Host $ocSnippet -ForegroundColor Green
+Write-Host ""
+Write-Host "(If 'mcp' doesn't exist yet, wrap it:  { `"mcp`": { ...above... } } )"
+
+Write-Host ""
+Write-Host "-- GitHub Copilot in VS Code -----------------------------------------" -ForegroundColor White
+Write-Host "Open the Command Palette (Ctrl+Shift+P), run 'MCP: Add Server', choose a"
+Write-Host "command (stdio) server, name it open-template-scaffolds, and enter:"
+Write-Host ""
+Write-Host "    python `"$ServerPyFwd`"" -ForegroundColor Green
 
 Write-Host ""
 Write-Host "-- Any other MCP client ----------------------------------------------" -ForegroundColor White
