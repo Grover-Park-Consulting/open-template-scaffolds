@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build application startup and back-end relinking into my Access database using the outcome-first
 route.
 

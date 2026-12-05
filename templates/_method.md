@@ -286,6 +286,8 @@ an expert skims and loses nothing, a newcomer skims and misses the one line that
 renders each option as something they click. That covers every decision, not only wizard steps:
 approving the design, confirming a field you proposed, where to save a file. A question written as
 prose, a table, or a list they answer by typing promises a choice and delivers an essay question.
+Where your assistant has no such control, put the question as numbered options, one per line, and
+wait for the developer's reply. Never answer it yourself, and never go on without the reply.
 
 ### 10.4 What the AI assistant says outside a step
 

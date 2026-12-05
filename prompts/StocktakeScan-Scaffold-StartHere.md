@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build scan-driven stocktake counting into my Access database using the scaffold route.
 
 Outcome: every scan is recorded and nothing scanned is silently dropped, duplicate scans of the same

@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build the publications entry form for my library catalog database using the form-spec route.
 
 Outcome: a form I can actually work in — I find the one title I want by category, by first letter,

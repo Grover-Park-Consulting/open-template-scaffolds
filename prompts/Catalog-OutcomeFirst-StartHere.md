@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build the sort-title derivation and volume/set validation into my library catalog database using the
 outcome-first route.
 

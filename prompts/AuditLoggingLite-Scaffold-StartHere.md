@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build audit logging into my Access database using the scaffold route.
 
 Outcome: every change to the tables I choose gets recorded automatically by the database itself —

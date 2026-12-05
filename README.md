@@ -142,6 +142,16 @@ In your prompt, make sure the AI knows where to direct the database it creates.
 
     If the AI assistant ever says it can't see a file, just paste that file's contents into the chat and carry on.
 
+    **Open your assistant in the library folder itself, not a folder above it.** Most assistants read
+    the library's instructions on their own from there. The first thing a run does is open a small
+    start-up window. If none appears within a few seconds of your first message, your assistant hasn't
+    read them: type *"Read AGENTS.md in this folder and follow it,"* and carry on.
+
+    **Using Codex?** Start it in Plan mode. There it can show you questions to click; once it moves
+    on to making changes, it types its questions instead, and waits for your answer just the same.
+    Codex may also have some of its own command approvals decided automatically rather than by you;
+    the library's own questions always come to you.
+
     When you're ready to try out the quick start demo, follow the directions in step 4.
 
 4. **Open a prompt and fill in four lines.** In the folder you just unzipped, we have an example to help you

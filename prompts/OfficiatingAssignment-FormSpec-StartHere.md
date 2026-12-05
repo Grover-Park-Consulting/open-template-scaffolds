@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build the game assignment form for my sports officiating database using the form-spec route.
 
 Outcome: a form where I schedule a game and staff its crew — the crew is rows I add, so a third

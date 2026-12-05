@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build error logging into my Access database using the scaffold route.
 
 Outcome: every unhandled VBA error produces exactly one record, and the log can never refuse to

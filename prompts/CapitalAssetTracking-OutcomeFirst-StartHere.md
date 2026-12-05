@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build the capitalization threshold, standing audit trail, computed depreciation, required disposal
 date, and inventory-scan resolution into my school district's capital asset tracking database, using
 the outcome-first route.

@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build the record finder for my publications entry form using the scaffold route.
 
 Outcome: on a form over a large table, I can narrow a pick-list three ways — by category, by first

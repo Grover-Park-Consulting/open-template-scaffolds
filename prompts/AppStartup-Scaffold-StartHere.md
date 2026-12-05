@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build application startup and back-end relinking into my Access database using the scaffold route.
 
 Outcome: my front end opens by itself and finds its data file — reconnecting to it without saying

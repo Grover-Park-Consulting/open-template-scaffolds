@@ -102,6 +102,8 @@ from Access. **The diagram only shows the shape** — which tables exist and how
 
 ### Instructions to the AI
 
+Before anything else, read `AGENTS.md` in the library folder and follow it; it governs this run.
+
 You are generating a set of tables for the person and project described above. Work strictly from
 the matched template and the standards layer. Do not invent content beyond what the template
 defines and what I've supplied under "Who this is for."

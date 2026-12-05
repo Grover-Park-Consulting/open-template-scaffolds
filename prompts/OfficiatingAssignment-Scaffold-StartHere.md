@@ -1,3 +1,5 @@
+Before anything else, read `AGENTS.md` in the Open Template Scaffolds folder and follow it; it governs this run.
+
 Build the active-official check, team and game-time validation, derived play level and age, the
 applicable pay rate, and the photo file/folder handling into my sports officiating database using the
 scaffold route.
