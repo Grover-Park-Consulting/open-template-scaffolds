@@ -225,6 +225,41 @@ class TestPlatformFacts(unittest.TestCase):
             self.assertFalse(any(e.startswith("FM9") for e in validate_template(front, "", "x")))
 
 
+class TestRelatedKey(unittest.TestCase):
+    """Schema section 2 rule 7: every `related` entry is `Target — rationale`, and its Target
+    resolves to another template's slug or to a file under standards/."""
+
+    def fm10(self, *entries):
+        return [e for e in validate_template({"related": list(entries)}, "", "x") if e.startswith("FM10")]
+
+    def test_template_slug_and_standards_file_pass(self):
+        self.assertEqual(self.fm10("app-startup-scaffold — worth building next.",
+                                   "standards/error-handling.md — worth a second look."), [])
+
+    def test_missing_rationale_fails(self):
+        self.assertTrue(self.fm10("app-startup-scaffold"))
+        self.assertTrue(self.fm10("app-startup-scaffold — "))
+
+    def test_unknown_slug_fails(self):
+        errs = self.fm10("no-such-template — would be nice.")
+        self.assertTrue(errs)
+        self.assertIn("no-such-template", errs[0])
+
+    def test_missing_standards_file_fails(self):
+        errs = self.fm10("standards/no-such-file.md — would be nice.")
+        self.assertTrue(errs)
+        self.assertIn("standards/no-such-file.md", errs[0])
+
+    def test_one_error_per_bad_entry(self):
+        self.assertEqual(len(self.fm10("app-startup-scaffold — fine.", "nope — bad.", "x")), 2)
+
+    def test_live_corpus_has_no_fm10(self):
+        for path, front, body in iter_templates():
+            with self.subTest(template=path.stem):
+                errs = validate_template(front, body, path.stem)
+                self.assertEqual([e for e in errs if e.startswith("FM10")], [])
+
+
 class TestStatusFingerprint(unittest.TestCase):
     MASTER = ("---\ntemplate: t\nstatus: stable\n{fp}steps: [a]\n---\n\n# T\n\nBody.\n\n"
               "**Status last determined:** 2026-10-30.\n")

@@ -50,6 +50,26 @@ def iter_templates():
         yield path, front, body
 
 
+_SLUG_LINE = re.compile(r"^template:\s*['\"]?([A-Za-z0-9-]+)", re.M)
+
+
+def _template_slugs() -> set[str]:
+    """Every template's slug, read from the `template:` line alone (no full parse), so a check
+    that needs the set stays cheap when it runs once per template."""
+    slugs = set()
+    for path in TEMPLATES_DIR.rglob("*.md"):
+        if path.name.startswith("_") or path.name.lower() == "readme.md":
+            continue
+        if any(p.name.endswith(STEPS_SUFFIX) for p in path.relative_to(TEMPLATES_DIR).parents):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if text.startswith("---"):
+            m = _SLUG_LINE.search(text.split("---", 2)[1])
+            if m:
+                slugs.add(m.group(1))
+    return slugs
+
+
 def read_standard(name: str) -> str | None:
     """Return the text of a standards-layer file (`standards/<name>.md`).
 
@@ -888,6 +908,18 @@ def validate_template(front: dict, body: str, stem: str) -> list[str]:
         token = parts[0].strip().strip("`").split(".")[0].split()[0]
         if token and token.lower() not in body.lower():
             errors.append(f"FM6: house_assumptions Target '{token}' is not named in the template body")
+    related = front.get("related") or []
+    slugs = _template_slugs() if related else set()
+    for entry in related:
+        parts = str(entry).split(" — ", 1)
+        target = parts[0].strip().strip("`")
+        if len(parts) < 2 or not parts[1].strip() or not target:
+            errors.append(f"FM10: related entry is not 'Target — rationale': '{str(entry)[:40]}'")
+        elif target.startswith("standards/"):
+            if not (LIBRARY_ROOT / target).is_file():
+                errors.append(f"FM10: related Target '{target}' is not a file under standards/")
+        elif target not in slugs:
+            errors.append(f"FM10: related Target '{target}' is not a template slug")
     declared = front.get("platform_facts") or []
     if declared:
         facts, dupes = read_platform_facts()
