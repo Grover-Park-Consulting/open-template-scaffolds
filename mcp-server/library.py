@@ -70,6 +70,21 @@ def _template_slugs() -> set[str]:
     return slugs
 
 
+def documented_keys() -> set[str]:
+    """The front-matter keys `_template-schema.md` documents: the first column of every table
+    whose header begins `| Key |`. The schema's own tables are the list, so no copy can drift."""
+    schema = TEMPLATES_DIR / "_template-schema.md"
+    text = schema.read_text(encoding="utf-8") if schema.is_file() else ""
+    keys = set()
+    for header, rows in _md_tables(text):
+        if header and header[0].lower() == "key":
+            for row in rows:
+                m = re.fullmatch(r"`([a-z_]+)`", row[0]) if row else None
+                if m:
+                    keys.add(m.group(1))
+    return keys
+
+
 def read_standard(name: str) -> str | None:
     """Return the text of a standards-layer file (`standards/<name>.md`).
 
@@ -899,7 +914,7 @@ def validate_template(front: dict, body: str, stem: str) -> list[str]:
                 errors.append(f"FM5: {key} entry '{entry}' is not a well-formed Table.Field")
     for sl in front.get("standards_layer") or []:
         if sl not in _STANDARDS_VALUES:
-            errors.append(f"FM: unrecognized standards_layer value '{sl}'")
+            errors.append(f"FM4: unrecognized standards_layer value '{sl}'")
     for ha in front.get("house_assumptions") or []:
         parts = re.split(r"—| - ", str(ha), maxsplit=1)
         if len(parts) < 2 or not parts[1].strip():
@@ -908,6 +923,10 @@ def validate_template(front: dict, body: str, stem: str) -> list[str]:
         token = parts[0].strip().strip("`").split(".")[0].split()[0]
         if token and token.lower() not in body.lower():
             errors.append(f"FM6: house_assumptions Target '{token}' is not named in the template body")
+    documented = documented_keys()
+    for key in front:
+        if key not in documented:
+            errors.append(f"FM11: front-matter key '{key}' is not documented in _template-schema.md")
     related = front.get("related") or []
     slugs = _template_slugs() if related else set()
     for entry in related:
@@ -982,7 +1001,7 @@ def datamacro_ansi_errors(body: str) -> list[str]:
 def _validate_table_schema(front, sections, body):
     errors = []
     if not front.get("new_tables"):
-        errors.append("FM: type 'table-schema' requires non-empty 'new_tables'")
+        errors.append("FM1: type 'table-schema' requires non-empty 'new_tables'")
     for sec in ("Entities", "Relationships", "Business Rules"):
         if not _has_section(sections, sec):
             errors.append(f"TS: missing required section '## {sec}'")
@@ -1069,7 +1088,7 @@ def _validate_vba_scaffold(front, sections):
     if not str(front.get("target_module", "")).strip():
         errors.append("VS1: type 'vba-scaffold' requires non-empty 'target_module'")
     if not front.get("new_procedures"):
-        errors.append("FM: type 'vba-scaffold' requires non-empty 'new_procedures'")
+        errors.append("FM1: type 'vba-scaffold' requires non-empty 'new_procedures'")
     if not _has_section(sections, "Procedures"):
         errors.append("VS: missing required section '## Procedures'")
     proc = _section_text(sections, "Procedures") or ""
@@ -1125,7 +1144,7 @@ def _validate_form_spec(front, sections):
     if not str(front.get("record_source", "")).strip():
         errors.append("FS1: type 'form-spec' requires non-empty 'record_source'")
     if not front.get("new_forms"):
-        errors.append("FM: type 'form-spec' requires non-empty 'new_forms'")
+        errors.append("FM1: type 'form-spec' requires non-empty 'new_forms'")
     for sec in ("Layout", "Features", "Materialization"):
         if not _has_section(sections, sec):
             errors.append(f"FS: missing required section '## {sec}'")

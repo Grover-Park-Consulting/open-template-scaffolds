@@ -113,7 +113,7 @@ present on every template; conditional keys are required when their condition ho
 | `new_fields` | optional | list[string] | Fields the template **adds to a table the host already has**, as `Table.Field`. Keeping these out of `requires_fields` matters to both readers: `check_compatibility` stops reporting them as missing pieces the developer has to go and add, and the AI assistant reads them as work the build does rather than a precondition it has to verify |
 | `standards_layer` | required | list[enum] | Which standards-layer concerns this template defers; values from §6 |
 | `new_tables` | conditional | list[string] | Tables the template defines. Required for `type: table-schema`; must match the `## Entities` headings exactly |
-| `implements` | conditional | string | For `type: vba-scaffold` and `form-spec`: the `table-schema` template (by slug) the scaffold realizes / the form edits |
+| `implements` | conditional | string | The `table-schema` template (by slug) this template is paired with: a `vba-scaffold` realizes its Business Rules, a `form-spec` edits its tables, an `outcome-first` build creates its tables. Set whenever there is a paired schema |
 | `target_module` | conditional | string | Required for `type: vba-scaffold`; the module or class the procedures live in |
 | `new_procedures` | conditional | list[string] | Required for `type: vba-scaffold`; must match the `## Procedures` `### <name>` headings exactly |
 | `record_source` | conditional | string | Required for `type: form-spec`; the form's record source (a query over the edited table) |
@@ -126,28 +126,42 @@ present on every template; conditional keys are required when their condition ho
 | `data_macro_functions` | optional | list[string] | The VBA functions the template's Data Macros call. `validate` holds each to `error-handling.md` 4.3: it returns a value on every fault and never raises |
 | `error_handling_template` | optional | bool | `true` only for a template about error handling itself (the error logger). Exempts its code from `error-handling.md` section 7, except the `GoSub` ban |
 | `related` | optional | list[string] | Other templates or standards files worth considering next, once this one is built — never during it (see §7.1). Each entry is `Target — rationale`, where `Target` is a template slug or a `standards/<file>.md` path |
+| `build_paths` | optional | list[string] | The different ways this template can be built, each as `Name — what it gives the developer` (e.g. a demo build on made-up tables beside a build into a database the developer already has). Shows the choice up front; the body describes each path in full |
 
 **Rules the `validate` tool enforces on front-matter:**
 
-1. All required keys present and non-empty; `type` and `status` within their enums.
-2. `template` is a unique, kebab-case slug that **ends with** the filename stem; a
+Each rule names the code `validate` reports it under.
+
+1. `FM1` All required keys present and non-empty, including the keys a `type` requires;
+   `type` and `status` within their enums.
+2. `FM2` `template` is a unique, kebab-case slug that **ends with** the filename stem; a
    domain or pairing prefix may precede it (e.g. file `library/catalog-schema.md` →
    slug `catalog-schema`; a form paired with the catalog → `publication-form`).
-3. If `extends` is set, `requires_tables` is non-empty.
-4. Every entry in `new_tables` is documented under `## Entities` — either as its own `### <name>`
+3. `FM3` If `extends` is set, `requires_tables` is non-empty.
+4. `TS1` Every entry in `new_tables` is documented under `## Entities` — either as its own `### <name>`
    heading or as a named row in a grouped lookup sub-table (§4) — and vice versa; the declared and
    documented table sets are identical.
-5. `requires_fields` / `new_fields` / `seeds` entries are well-formed `Table.Field` /
+5. `FM5` `requires_fields` / `new_fields` / `seeds` entries are well-formed `Table.Field` /
    `Table.Field` / `Table.RowKey`.
-6. Every `house_assumptions` entry is well-formed (`Target — rationale`), and each `Target`
+6. `FM6` Every `house_assumptions` entry is well-formed (`Target — rationale`), and each `Target`
    resolves to an entity, field, or rule named in this template. (Format check only — `validate`
    cannot judge whether something *should* have been declared; that stays the human review gate.)
-7. Every `related` entry is well-formed (`Target — rationale`), and each `Target` resolves —
+7. `FM10` Every `related` entry is well-formed (`Target — rationale`), and each `Target` resolves —
    either to another template's `template` slug, or to a file that exists under `standards/`.
    (Format and existence only — `validate` cannot judge whether the relationship makes sense;
    that stays the human review gate, same as `house_assumptions`.)
-8. `status_fingerprint` matches the fingerprint `validate` recomputes from the template's text
+8. `FP1` `status_fingerprint` matches the fingerprint `validate` recomputes from the template's text
    (the master and its step files). The pre-commit check runs the same test.
+9. `FM11` Every front-matter key is documented in a `Key` table of this file.
+10. `FM4` Every `standards_layer` value is recognized (§6).
+11. `FM7` `FM8` `FM9` `platform_facts` is present, and each id matches exactly one fact marker in
+    `templates/_materialization.md`.
+
+**Other checks `validate` runs on every template:**
+
+- `MT1` Every method the template receives has a section in `templates/_method.md`.
+- `DM1` No `vba` block writes a Data Macro document with VBA's own file statements; it is written
+  as UTF-16 (`templates/_materialization.md`).
 
 **Scope of `validate` — format, not fitness.** `validate` confirms a template is internally
 well-formed: complete front-matter, `new_tables` matching the `### <name>` entity headings, every
@@ -200,6 +214,9 @@ Optional-for-all:
 |---|---|
 | `## Parked / future considerations` | Named directions explicitly **not** in the current design |
 
+**Rules `validate` enforces on the common core:** `CORE` every required section above is present,
+and the H1 matches `title`.
+
 **The backup gate.** A template that alters a database the developer already has asks for a backup
 copy before changing anything, and stops if there is none. It goes where that template states its
 preconditions — `## Prerequisites`, or *Information and conditions you need to supply* in an
@@ -246,26 +263,29 @@ rather than assuming it travels.
 
 ### 4.1 `validate` rules for `table-schema`
 
-1. Every table documented under `## Entities` — whether as a `### <name>` heading or as a named row
+1. `TS1` Every table documented under `## Entities` — whether as a `### <name>` heading or as a named row
    in a grouped lookup sub-table — appears in front-matter `new_tables`, and vice versa.
-2. Every field table conforms to §5 (columns and type vocabulary).
-3. Every `FK → <Table>` named in a field table resolves to either another entity in this
+2. `TS2` Every field table conforms to §5 (columns and type vocabulary).
+3. `TS3` Every `FK → <Table>` named in a field table resolves to either another entity in this
    template, a `requires_tables` entry, or another `new_tables` entry.
-4. Every table named in `## Relationships` is an entity, a lookup, or a `requires_tables` entry.
-5. Audit columns (the house set — e.g. `CreatedDate`, `CreatedBy`, `ModifiedDate`, `ModifiedBy` under
+4. `TS4` Every table named in `## Relationships` is an entity, a lookup, or a `requires_tables` entry.
+5. `TS5` Audit columns (the house set — e.g. `CreatedDate`, `CreatedBy`, `ModifiedDate`, `ModifiedBy` under
    the OTS default) do **not** appear in field tables — they belong to the standards layer (§6) and
    are flagged if present.
-6. `## Validating the build` is present and non-empty. `validate` confirms the section exists — it
+6. `TS8` `## Validating the build` is present and non-empty. `validate` confirms the section exists — it
    cannot judge whether the checks it lists are the right ones; that stays the human review gate.
-7. Every bullet in `## Relationships` states its cascade behavior explicitly — the text contains
+7. `TS7` Every bullet in `## Relationships` states its cascade behavior explicitly — the text contains
    "cascade" or "no cascade"/"restrict". A relationship whose behavior isn't stated either way is
    flagged, not silently assumed either direction.
-8. Every `(Business Rule N)` citation elsewhere in the template resolves to an actual numbered item
+8. `TS9` Every `(Business Rule N)` citation elsewhere in the template resolves to an actual numbered item
    in `## Business Rules`. Catches a stale reference after a rule is renumbered, reworded away, or
    removed — the citation is text, so nothing else would catch this drift.
-9. Every front-matter `seeds` entry is described with its actual value(s) somewhere in
+9. `TS10` Every front-matter `seeds` entry is described with its actual value(s) somewhere in
    `## Entities`, not merely named in the list. A seed that is declared but never specified gives a
    builder nothing to insert.
+10. `TS6` Every field name is qualified (§5): never one bare common noun, and a key is
+    `[Entity]ID`.
+11. `TS` The required sections of §4 are present, and `## Prerequisites` when `extends` is set.
 
 ### 4.2 The `table-schema` checklist — structural, not business logic
 
@@ -404,7 +424,7 @@ the **house style deferred** to the standards layer. The defining idea is a thre
 
 | Key | Req | Notes |
 |---|---|---|
-| `implements` | optional | The `table-schema` template (by `template` slug) whose Business Rules this scaffold realizes. Present when the scaffold is paired with a schema. |
+| `implements` | conditional | See §2. |
 | `target_module` | required | The module or class the procedures live in (e.g. `modStockTakeScan`). |
 | `new_procedures` | required | The procedures the template defines; must match the `### <Procedure>` headings under `## Procedures` exactly. |
 
@@ -453,20 +473,20 @@ Moved to `templates/_method.md`, method `staged-procedures`.
 
 ### 8.5 `validate` rules for `vba-scaffold`
 
-1. `target_module` is present and non-empty.
-2. Every entry in `new_procedures` has a matching `### <ProcedureName>` heading under
+1. `VS1` `target_module` is present and non-empty.
+2. `VS2` Every entry in `new_procedures` has a matching `### <ProcedureName>` heading under
    `## Procedures`, and vice versa — the declared and documented procedure sets are identical.
-3. Each `### <ProcedureName>` is followed by at least one fenced `vba` block.
-4. `standards_layer` includes `error-handling`, and every value is recognized (§6).
-5. If `implements` is set, it is a well-formed template slug. *(Format only — `validate` does not
+3. `VS3` Each `### <ProcedureName>` is followed by at least one fenced `vba` block.
+4. `VS4` `FM4` `standards_layer` includes `error-handling`, and every value is recognized (§6).
+5. `VS5` If `implements` is set, it is a well-formed template slug. *(Format only — `validate` does not
    open the named template or check that cited Business Rule numbers exist; that is the human
    review gate.)*
-6. A divided scaffold declares every procedure in a `route: both` step exactly as its skeleton does
+6. `VS6` A divided scaffold declares every procedure in a `route: both` step exactly as its skeleton does
    (whitespace and line continuations aside), so the design is drafted from the template's own
    signatures (§13).
-7. Every `errHandler:` in a scaffold's code opens with a comment naming its shape from
-   `error-handling.md`'s table (reporting, propagating, answering, refusing or guarded), so a
-   handler cannot stand for two shapes (VS7). A procedure with no handler names none.
+7. `EH` Every vba block passes the error-handling checks of `error-handling.md` §7
+   (behaviour B0–B6, layout L1–L5).
+8. `VS` `## Procedures` is present (§8.2).
 
 ### 8.6 Code that finds its own targets
 
@@ -524,7 +544,7 @@ Three layers, kept distinct:
 
 | Key | Req | Notes |
 |---|---|---|
-| `implements` | optional | The `table-schema` the form edits (shared with `vba-scaffold`). |
+| `implements` | conditional | See §2. |
 | `record_source` | required | The form's record source (a query over the edited table). |
 | `new_forms` | required | The forms/subforms the template defines; each subform appears as a `Subform` control in `## Layout`, and the main form is the one Layout describes. |
 
@@ -576,15 +596,15 @@ fragment.
 
 ### 9.5 `validate` rules for `form-spec`
 
-1. `record_source` is present and non-empty.
-2. Every subform in `new_forms` appears as a `Subform` control in `## Layout`; the main form is the
+1. `FS1` `record_source` is present and non-empty.
+2. `FS2` Every subform in `new_forms` appears as a `Subform` control in `## Layout`; the main form is the
    one Layout describes.
-3. `## Layout` and `## Features` are present; `## Layout` has at least one control-inventory table
+3. `FS` `FS3` `## Layout` and `## Features` are present; `## Layout` has at least one control-inventory table
    conforming to §9.3.
-4. `standards_layer` includes `form-conventions`, and every value is recognized (§6).
-5. If `implements` is set, it is a well-formed template slug. *(Format only — `validate` does not open
+4. `FS4` `FM4` `standards_layer` includes `form-conventions`, and every value is recognized (§6).
+5. `FS5` If `implements` is set, it is a well-formed template slug. *(Format only — `validate` does not open
    the named schema or confirm cited Business Rule numbers.)*
-6. A `route: both` step holds `## Validating the build` (§9.6).
+6. `FS6` A `route: both` step holds `## Validating the build` (§9.6).
 
 ### 9.6 The `form-spec` checklist
 
@@ -777,7 +797,7 @@ The common core of §2 applies unchanged. Beyond it:
 | Key | Required? | Notes |
 |---|---|---|
 | `type` | required | `outcome-first` |
-| `implements` | conditional | the `table-schema` template (by slug) whose tables the build realizes |
+| `implements` | conditional | See §2. |
 | `standards_layer` | required | must include `error-handling` — the build generates code, so a house pattern for reporting a failure always applies |
 
 **`target_module` and `new_procedures` must be absent.** They name a module and a list of
@@ -947,5 +967,5 @@ platform_facts: [vba-import-xml-entities, mcp-module-import, mcp-line-numbers]
 with a `title` and a reader line (ST1, ST4), and no step file is unlisted (ST1); every step's facts
 resolve (ST2); no fact marked `route: build` sits in a divided template's master (ST3); `route: both`
 steps come first (ST5); a divided `vba-scaffold`'s design step declares every procedure as its
-skeleton does (VS6), and every handler names its shape (VS7); and every part the run can fetch is within `RESPONSE_LIMIT`, measured as the
+skeleton does (VS6), and every vba block passes the error-handling checks (EH); and every part the run can fetch is within `RESPONSE_LIMIT`, measured as the
 server sends it (SZ1). While the library is being divided, `steps` is optional (ST0 off).

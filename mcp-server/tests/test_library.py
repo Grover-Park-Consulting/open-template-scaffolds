@@ -29,7 +29,7 @@ EXPECTED_RULE = {
     "fm5_bad_requires_field": "FM5",
     "fm6_bad_house_assumption": "FM6",
     "fm7_unknown_fact": "FM7",
-    "fm_unknown_standard": "FM:",
+    "fm_unknown_standard": "FM4",
     "core_missing_intent": "CORE",
     "ts1_undeclared_table": "TS1",
     "ts2_unknown_type": "TS2",
@@ -258,6 +258,131 @@ class TestRelatedKey(unittest.TestCase):
             with self.subTest(template=path.stem):
                 errs = validate_template(front, body, path.stem)
                 self.assertEqual([e for e in errs if e.startswith("FM10")], [])
+
+
+class TestDocumentedKeys(unittest.TestCase):
+    """Every front-matter key a template uses is documented in a key table of _template-schema.md."""
+
+    def fm11(self, front):
+        return [e for e in validate_template(front, "", "x") if e.startswith("FM11")]
+
+    def test_documented_keys_read_from_the_schema(self):
+        keys = library.documented_keys()
+        for k in ("template", "related", "implements", "target_module", "record_source"):
+            self.assertIn(k, keys)
+
+    def test_undocumented_key_fails(self):
+        errs = self.fm11({"template": "x", "made_up_key": 1})
+        self.assertEqual(len(errs), 1)
+        self.assertIn("made_up_key", errs[0])
+
+    def test_documented_keys_pass(self):
+        self.assertEqual(self.fm11({"template": "x", "implements": "y", "related": []}), [])
+
+    def test_live_corpus_uses_only_documented_keys(self):
+        for path, front, body in iter_templates():
+            with self.subTest(template=path.stem):
+                self.assertEqual(self.fm11(front), [])
+
+
+class TestFrontMatterRulesMapToCodes(unittest.TestCase):
+    """The numbered front-matter rules in _template-schema.md section 2 and the codes validate emits
+    describe the same checks: a documented rule with no code, or a code with no documented rule,
+    fails here instead of waiting to be noticed."""
+
+    START = "**Rules the `validate` tool enforces on front-matter:**"
+    END = "**Scope of `validate`"
+
+    def rules(self):
+        text = (library.TEMPLATES_DIR / "_template-schema.md").read_text(encoding="utf-8")
+        block = text[text.index(self.START):text.index(self.END)]
+        import re
+        items = re.split(r"\n(?=\d+\. )", block)[1:]
+        return [(item.split(".", 1)[0], set(re.findall(r"`([A-Z]{2,4}\d+)`", item))) for item in items]
+
+    def emitted(self):
+        import re
+        src = Path(library.__file__).read_text(encoding="utf-8")
+        return set(re.findall(r"\"((?:FM|FP)\d+): ", src)), set(re.findall(r"\"([A-Z]{2,4}\d+): ", src))
+
+    def test_every_rule_names_a_code(self):
+        for number, codes in self.rules():
+            with self.subTest(rule=number):
+                self.assertTrue(codes, f"rule {number} names no validate code")
+
+    def test_every_named_code_exists(self):
+        _, every = self.emitted()
+        for number, codes in self.rules():
+            with self.subTest(rule=number):
+                self.assertEqual(codes - every, set())
+
+    def test_every_front_matter_code_is_documented(self):
+        fm, _ = self.emitted()
+        named = set().union(*(c for _, c in self.rules()))
+        self.assertEqual(fm - named, set())
+
+    def test_no_bare_fm_code(self):
+        src = Path(library.__file__).read_text(encoding="utf-8")
+        self.assertEqual(src.count('"FM: '), 0, "bare 'FM:' codes in library.py")
+
+
+class TestAllRuleListsMapToCodes(unittest.TestCase):
+    """Every rule list in _template-schema.md names the codes validate reports, and every code
+    library.py reports is named in one of them. The EH family (error-handling.md section 7) is
+    mapped separately: its codes are built at run time."""
+
+    FAMILIES = ("FM", "FP", "TS", "VS", "FS", "OF", "ST", "SZ", "CORE", "MT", "DM", "EH")
+    # (start marker, end marker, numbered?) for each list
+    LISTS = [
+        ("**Rules the `validate` tool enforces on front-matter:**", "**Scope of `validate`", True),
+        ("## 3. Body sections", "\n## 4.", False),
+        ("### 4.1 `validate` rules for `table-schema`", "### 4.2", True),
+        ("### 8.5 `validate` rules for `vba-scaffold`", "### 8.6", True),
+        ("### 9.5 `validate` rules for `form-spec`", "### 9.6", True),
+        ("### 12.3 `validate` rules for `outcome-first`", "### 12.4", False),
+        ("**Rules `validate` enforces:** every listed step", "\n\n", False),
+    ]
+
+    def schema(self):
+        return (library.TEMPLATES_DIR / "_template-schema.md").read_text(encoding="utf-8")
+
+    def block(self, text, start, end):
+        i = text.index(start)
+        j = text.find(end, i + len(start))
+        return text[i:j if j >= 0 else len(text)]
+
+    def codes_in(self, text):
+        import re
+        fam = "|".join(self.FAMILIES)
+        found = set(re.findall(rf"`((?:{fam})\d*)`", text))
+        found |= set(re.findall(rf"\b((?:{fam})\d+)\b", text))
+        return found
+
+    def emitted(self):
+        import re
+        src = Path(library.__file__).read_text(encoding="utf-8")
+        fam = "|".join(self.FAMILIES)
+        return set(re.findall(rf"\"((?:{fam})\d*)[: ]", src))
+
+    def test_every_numbered_rule_names_a_code(self):
+        import re
+        text = self.schema()
+        for start, end, numbered in self.LISTS:
+            if not numbered:
+                continue
+            for item in re.split(r"\n(?=\d+\. )", self.block(text, start, end))[1:]:
+                with self.subTest(list=start[:40], rule=item.split(".", 1)[0]):
+                    self.assertTrue(self.codes_in(item), "names no validate code")
+
+    def test_every_documented_code_is_reported(self):
+        text = self.schema()
+        documented = set().union(*(self.codes_in(self.block(text, s, e)) for s, e, _ in self.LISTS))
+        self.assertEqual(documented - self.emitted(), set(), "documented, but validate never reports it")
+
+    def test_every_reported_code_is_documented(self):
+        text = self.schema()
+        documented = set().union(*(self.codes_in(self.block(text, s, e)) for s, e, _ in self.LISTS))
+        self.assertEqual(self.emitted() - documented, set(), "reported, but no rule list names it")
 
 
 class TestStatusFingerprint(unittest.TestCase):
