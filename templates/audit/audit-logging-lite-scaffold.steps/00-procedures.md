@@ -51,7 +51,7 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
                                         Optional booSilent As Boolean = False) As String
 ```
 
-Rebuild the audit configuration from the live schema. Scope decisions live in the IsAuditable flags afterward, not in this code. Passing booSilent:=True suppresses the message box and returns the same text, so a caller with no one at the keyboard does not hang on a dialog. booDefaultAuditable sets the starting point for ordinary fields only: True (preferred; demo build) — everything starts switched ON, you switch OFF what you don't want tracked. False (Path B — call as Three_PopulateConfigTable(False)) — everything starts switched OFF, you switch ON what you do want tracked. The three system tables and the noisy always-changing fields its code names are always switched OFF, no matter which way this is called.
+Bring the audit configuration up to date with the live schema, keeping every IsAuditable switch the developer has already set (the system tables and the two unauditable field types are switched off whatever an earlier row said). Scope decisions live in those flags, not in this code. One transaction: a failure part way, or a run with nothing in scope, leaves the config table as it was. Passing booSilent:=True suppresses the message box and returns the same text, so a caller with no one at the keyboard does not hang on a dialog. booDefaultAuditable sets the starting point for ordinary fields only: True (preferred; demo build) — everything starts switched ON, you switch OFF what you don't want tracked. False (Path B — call as Three_PopulateConfigTable(False)) — everything starts switched OFF, you switch ON what you do want tracked. The three system tables and the noisy always-changing fields its code names are always switched OFF, no matter which way this is called.
 
 Role: answer: it returns a report the caller reads. Where error handling was chosen, its answering handler returns "ERROR: <number> - <description>" and, unless booSilent, shows one message box in the standard's reporting wording, naming what did not finish ("The audit tables could not be created..."); with logging, the reference replaces the details.
 
@@ -68,10 +68,10 @@ Role: step (no handler: it opens nothing to release). It raises ErrScopeModeUnkn
 ### IsNamedInScopeList
 
 ```vba
-Private Function IsNamedInScopeList(strTableName As String) As Boolean
+Public Function IsNamedInScopeList(strTableName As String) As Boolean
 ```
 
-**Is this table one the developer named?** Reads `AuditScopeList`, which is empty unless Step 4 was answered with a list of table names. Two callers, both in `IsAuditCandidateTable`: the `List` mode itself, and the `USys` opt-in, which works the same way under every mode. Names are separated by semicolons and compared without regard to capitals, as Access compares table names. Each name is trimmed, so a list typed with spaces after the semicolons still matches, and a table name that itself contains spaces is unaffected.
+**Is this table one the developer named?** Reads `AuditScopeList`, which is empty unless Step 4 was answered with a list of table names. Callers in `IsAuditCandidateTable` (the `List` mode itself, and the `USys` opt-in, which works the same way under every mode) and in `BackupAndRemoveAllDataMacros` (the same `USys` opt-in). It is the one source for that opt-in, so the scan and the reset tool cannot disagree; `Public` because the reset tool lives in `modAuditAdmin`. Names are separated by semicolons and compared without regard to capitals, as Access compares table names. Each name is trimmed, so a list typed with spaces after the semicolons still matches, and a table name that itself contains spaces is unaffected.
 
 Role: step (no handler: it opens nothing to release).
 
@@ -141,7 +141,7 @@ Role: answer: it returns a report the caller reads. Where error handling was cho
 Private Function CreateAllDataMacros(strTableName As String, fieldList As Collection, strTempPath As String, Optional booSilent As Boolean = False) As String
 ```
 
-Generate one table's Data Macros as a SINGLE XML document and attach it. How many macros that is depends on two independent things (schema Business Rule 2): - the 3 After macros, whenever the table has any auditable field; - BeforeChange, whenever the table carries the house audit columns OR has an auditable Long Text field (that one macro does both jobs); - BeforeDelete, only for an auditable Long Text field. Returns a one-line status ("OK ...", "SKIPPED ...", or "ERROR: ...") so the caller can report per-table results without relying on Debug.Print alone.
+Generate one table's Data Macros as a SINGLE XML document and attach it. How many macros that is depends on two independent things (schema Business Rule 2): - the 3 After macros, whenever the table has any auditable field; - BeforeChange, whenever the table carries the house audit columns OR has an auditable Long Text field (that one macro does both jobs); - BeforeDelete, only for an auditable Long Text field. Returns a one-line status ("OK ...", "SKIPPED ...", "REMOVED ...", or "ERROR: ...") so the caller can report per-table results without relying on Debug.Print alone.
 
 Role: answer: Four_GenerateAllAuditDataMacros counts an "ERROR" answer as a failed table and carries on to the next. Where error handling was chosen, its answering handler returns "ERROR: <number> - <description>" with no message box (Four_ reports the run once), and its release deletes a working-name export still at strBackupTemp: a file in DataMacroBackups\ must mean a replacement happened.
 

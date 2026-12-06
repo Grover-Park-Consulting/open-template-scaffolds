@@ -559,18 +559,21 @@ Private Function IsAuditCandidateTable(tdef As DAO.TableDef) As Boolean
 End Function
 ```
 
-### IsNamedInScopeList — `Private Function` → `Boolean`
+### IsNamedInScopeList — `Public Function` → `Boolean`
 
 **Is this table one the developer named?** Reads `AuditScopeList`, which is empty unless Step 4
-was answered with a list of table names. Two callers, both in `IsAuditCandidateTable`: the `List`
-mode itself, and the `USys` opt-in, which works the same way under every mode.
+was answered with a list of table names. Callers in `IsAuditCandidateTable` (the `List` mode itself,
+and the `USys` opt-in, which works the same way under every mode) and in `BackupAndRemoveAllDataMacros`
+(the same `USys` opt-in, in the reset tool). **It is the one source for that opt-in:** the scan and the
+reset tool ask the same question of the same list, so they cannot disagree about which of the
+developer's own hidden tables are in. `Public` because the reset tool lives in `modAuditAdmin`.
 
 Names are separated by semicolons and compared without regard to capitals, as Access compares table
 names. Each name is trimmed, so a list typed with spaces after the semicolons still matches, and a
 table name that itself contains spaces is unaffected.
 
 ```vba
-Private Function IsNamedInScopeList(strTableName As String) As Boolean
+Public Function IsNamedInScopeList(strTableName As String) As Boolean
     IsNamedInScopeList = IsNamedInList(AuditScopeList, strTableName)
 End Function
 ```

@@ -306,7 +306,16 @@ trail would loop. Sort by `TableName` and review only the rows for tables you re
 own. The system rows are shown rather than hidden on purpose — nothing the scan did is invisible
 to you.
 
-Takes one optional Yes/No setting that decides the starting point for everything else:
+**Running it again keeps the developer's switches.** The scan is run again whenever a field or table
+is added, and the config table is where the developer's review lives. So every `IsAuditable` switch
+already set is read first and carried onto the field's new row; only a field with no row yet takes
+the starting point below. Two exceptions, because they are rules and not choices: the system tables
+and the two unauditable field types are switched off whatever the old row said. A field that no
+longer exists loses its row. The whole rescan is one transaction: a failure part way leaves the
+config table exactly as it was, and so does a run that finds nothing in scope.
+
+Takes one optional Yes/No setting that decides the starting point for every field the config table
+does not yet hold:
 
 - **Path A (try-it-out build):** run `Three_PopulateConfigTable` with nothing after it. Every
   field starts switched ON, and you switch OFF the few you don't want tracked.
@@ -318,8 +327,10 @@ Takes one optional Yes/No setting that decides the starting point for everything
 ```vba
 Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolean = True, _
                                         Optional booSilent As Boolean = False) As String
-    ' [SCAFFOLD] Rebuild the audit configuration from the live schema. Scope decisions
-    '            live in the IsAuditable flags afterward, not in this code.
+    ' [SCAFFOLD] Bring the audit configuration up to date with the live schema, keeping
+    '            every IsAuditable switch the developer has already set. Scope decisions
+    '            live in those flags, not in this code. One transaction: a failure part way
+    '            leaves the config table as it was.
     '            Passing booSilent:=True suppresses the message box and returns the same text,
     '            so a caller with no one at the keyboard does not hang on a dialog.
     '            booDefaultAuditable sets the starting point for ordinary fields only:
@@ -334,7 +345,6 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
     Dim fld As DAO.Field
     Dim idx As DAO.Index
     Dim fldPrimaryKey As DAO.Field
-    Dim strSQL As String
     Dim booPK As Boolean
     Dim booAuditable As Boolean
     Dim strPrimaryKeyName As String
@@ -343,14 +353,56 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
     Dim strLinkedNamed As String
     Dim strReport As String
     Dim booFailed As Boolean
+    Dim ws As DAO.Workspace
+    Dim rstPrior As DAO.Recordset
+    Dim qdf As DAO.QueryDef
+    Dim dictPrior As Object           ' Scripting.Dictionary, late-bound
+    Dim strKey As String
+    Dim booRuleOff As Boolean
+    Dim lngKeptCount As Long
+    Dim lngNewCount As Long
+    Dim booInTrans As Boolean
+    Dim lngErr As Long
+    Dim strErrSource As String
+    Dim strErrDescription As String
 
-    Set db = CurrentDb
+    ' [STANDARDS - error-handling.md 4.2] db from the same Workspace as BeginTrans.
+    Set ws = DBEngine.Workspaces(0)
+    Set db = ws.Databases(0)
     lngRowCount = 0
+    lngKeptCount = 0
+    lngNewCount = 0
     lngTablesInScope = 0
     strLinkedNamed = ""
 
-    ' Clear existing config
+    ' [SCAFFOLD] The switches the developer has already set, read before anything changes.
+    '            The config table is where their review lives; a rescan that started from
+    '            nothing would throw that review away. Keyed without regard to capitals, as
+    '            Access compares names.
+    Set dictPrior = CreateObject("Scripting.Dictionary")
+    Set rstPrior = db.OpenRecordset( _
+        "SELECT TableName, FieldName, IsAuditable FROM tblAuditLogConfig", dbOpenSnapshot)
+    Do While Not rstPrior.EOF
+        dictPrior(LCase$(rstPrior!TableName & "|" & rstPrior!FieldName)) = CBool(rstPrior!IsAuditable)
+        rstPrior.MoveNext
+    Loop
+    rstPrior.Close
+    Set rstPrior = Nothing
+
+    ' [STANDARDS - error-handling.md 4.2] The delete and every insert land together or not at
+    '            all, so a failure part way never leaves a partial config table.
+    On Error GoTo RollBackAndPassOn
+    ws.BeginTrans: booInTrans = True
     db.Execute "DELETE * FROM tblAuditLogConfig", dbFailOnError
+
+    ' [STANDARDS - query-style.md] Names and values as parameters, never in the SQL text: a
+    '            table or field name with an apostrophe in it cannot break the scan.
+    Set qdf = db.CreateQueryDef(vbNullString, _
+        "PARAMETERS [pTable] Text(255), [pField] Text(255), [pPosition] Long, [pType] Long, " & _
+        "[pIsPrimaryKey] Bit, [pIsAuditable] Bit; " & _
+        "INSERT INTO tblAuditLogConfig " & _
+        "(TableName, FieldName, FieldPosition, DataType, IsPrimaryKey, IsAuditable) " & _
+        "VALUES ([pTable], [pField], [pPosition], [pType], [pIsPrimaryKey], [pIsAuditable])")
 
     For Each tdef In db.TableDefs
         ' [BUSINESS LOGIC — scan boundary] Which tables are candidates at all. The test lives
@@ -398,11 +450,27 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
                 '            are left here because a table carrying them already has its own
                 '            change-tracking mechanism (e.g. SQL Server temporal system-versioning)
                 '            that this scan would otherwise log as noisy, always-changing values.
+                ' [SCAFFOLD] booRuleOff marks the two cases that are rules, not choices: they are
+                '            switched off whatever an earlier row said. The rest are starting
+                '            points, and an earlier row the developer set wins over them below.
+                booRuleOff = False
                 Select Case True
                     Case tdef.Name = "tblAuditLog", _
                          tdef.Name = "tblLongTextBackup", _
                          tdef.Name = "tblAuditLogConfig"
                         booAuditable = False
+                        booRuleOff = True
+                    ' [BUSINESS LOGIC] Attachment and calculated fields, which are never
+                    '            audited on any build — see IsUnauditableFieldType for why
+                    '            each one is impossible or pointless rather than merely
+                    '            unwanted. Seeded off here so the developer can see them in
+                    '            the config table and know they were considered; enforced
+                    '            again in Four_GenerateAllAuditDataMacros, because this
+                    '            table is meant to be edited and a switch that can be turned
+                    '            back on will be.
+                    Case IsUnauditableFieldType(fld)
+                        booAuditable = False
+                        booRuleOff = True
                     Case fld.Name = AuditCreatedDate, fld.Name = AuditCreatedBy, _
                          fld.Name = AuditModifiedDate, fld.Name = AuditModifiedBy, _
                          fld.Name = "AccessTS", fld.Name = "SSMA_TimeStamp", _
@@ -415,39 +483,43 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
                     '            it on afterward if they want that.
                     Case booPK
                         booAuditable = False
-                    ' [BUSINESS LOGIC] Attachment and calculated fields, which are never
-                    '            audited on any build — see IsUnauditableFieldType for why
-                    '            each one is impossible or pointless rather than merely
-                    '            unwanted. Seeded off here so the developer can see them in
-                    '            the config table and know they were considered; enforced
-                    '            again in Four_GenerateAllAuditDataMacros, because this
-                    '            table is meant to be edited and a switch that can be turned
-                    '            back on will be.
-                    Case IsUnauditableFieldType(fld)
-                        booAuditable = False
                     Case Else
                         booAuditable = booDefaultAuditable
                 End Select
 
-                ' [STANDARDS — query-style.md] inline INSERT kept from the working source
-                strSQL = "INSERT INTO tblAuditLogConfig " & _
-                    "(TableName, FieldName, FieldPosition, DataType, IsPrimaryKey, IsAuditable) " & _
-                    "VALUES ('" & tdef.Name & "', '" & fld.Name & "', " & fld.OrdinalPosition & _
-                    ", " & fld.Type & ", " & booPK & ", " & booAuditable & ")"
-                db.Execute strSQL, dbFailOnError
+                ' [SCAFFOLD] Keep the developer's switch where this field already had a row,
+                '            unless a rule above has switched it off.
+                strKey = LCase$(tdef.Name & "|" & fld.Name)
+                If dictPrior.Exists(strKey) Then
+                    If Not booRuleOff Then booAuditable = dictPrior(strKey)
+                    lngKeptCount = lngKeptCount + 1
+                Else
+                    lngNewCount = lngNewCount + 1
+                End If
+
+                qdf.Parameters("pTable").Value = tdef.Name
+                qdf.Parameters("pField").Value = fld.Name
+                qdf.Parameters("pPosition").Value = fld.OrdinalPosition
+                qdf.Parameters("pType").Value = fld.Type
+                qdf.Parameters("pIsPrimaryKey").Value = booPK
+                qdf.Parameters("pIsAuditable").Value = booAuditable
+                qdf.Execute dbFailOnError
                 lngRowCount = lngRowCount + 1
             Next fld
         End If
     Next tdef
 
-    ' [SCAFFOLD] Nothing in scope is a stop, not a result. The config table ends up empty
-    '            either way; what differs is that "0 field row(s) written", phrased like a
-    '            successful run and shown with the same icon, reads as success — and the two
-    '            steps after this one then report success as well, on nothing at all.
+    ' [SCAFFOLD] Nothing in scope is a stop, not a result: "0 field row(s) written", phrased
+    '            like a successful run and shown with the same icon, reads as success — and the
+    '            two steps after this one then report success as well, on nothing at all. The
+    '            delete is rolled back, so the config table keeps the switches it held.
     If lngTablesInScope = 0 Then
+        ws.Rollback: booInTrans = False
+        On Error GoTo 0
         booFailed = True
-        strReport = "Stopped. No table in this file is in scope, so nothing was written to " & _
-            "tblAuditLogConfig and nothing has been built." & vbCrLf & vbCrLf & _
+        strReport = "Stopped. No table in this file is in scope, so nothing was changed: " & _
+            "tblAuditLogConfig still holds what it held, and nothing has been built." & _
+            vbCrLf & vbCrLf & _
             "The scope setting at the top of this module is """ & AuditScopeMode & """:" & vbCrLf & _
             "  List - only the tables named in AuditScopeList." & vbCrLf & _
             "  All  - every table in this file." & vbCrLf & vbCrLf & _
@@ -456,9 +528,12 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
         GoTo Finish
     End If
 
-    strReport = "Table list built: " & lngRowCount & " field row(s) written to tblAuditLogConfig." & _
-        vbCrLf & "Open tblAuditLogConfig and check the IsAuditable switches before you run " & _
-        "the next step."
+    ws.CommitTrans: booInTrans = False
+    On Error GoTo 0
+
+    strReport = "Table list built: " & lngRowCount & " field row(s) written to tblAuditLogConfig: " & _
+        lngKeptCount & " kept as you had set them, " & lngNewCount & " new." & vbCrLf & _
+        "Open tblAuditLogConfig and check the IsAuditable switches before you run the next step."
 
     ' [SCAFFOLD] A table the developer named by hand and did not get. Said here rather than
     '            left to be noticed, because the whole point of naming tables one at a time
@@ -471,8 +546,20 @@ Public Function Three_PopulateConfigTable(Optional booDefaultAuditable As Boolea
     End If
 
 Finish:
+    Set qdf = Nothing
     Three_PopulateConfigTable = strReport
     ' [SCAFFOLD] One message: the report built above.
     If Not booSilent Then MsgBox strReport, IIf(booFailed, vbCritical, vbInformation)
+    Exit Function
+
+RollBackAndPassOn:
+    ' [STANDARDS - error-handling.md 4.2] a failure part way must not leave the config table
+    '            emptied or half rebuilt; rolled back, it holds what it held before.
+    lngErr = Err.Number: strErrSource = Err.Source: strErrDescription = Err.Description
+    Resume PassOn
+PassOn:
+    On Error GoTo 0
+    If booInTrans Then ws.Rollback: booInTrans = False
+    Err.Raise lngErr, strErrSource, strErrDescription
 End Function
 ```

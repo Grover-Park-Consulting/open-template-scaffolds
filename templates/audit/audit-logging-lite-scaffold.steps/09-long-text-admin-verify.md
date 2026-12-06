@@ -123,7 +123,7 @@ Public Function BackupLongTextFieldsDM(strTableName As String, varPKValue As Var
 
     ' [STANDARDS / schema Business Rule 9] AuditUser() preferred choice, same as the macros. This
     '            row is the one the After macro reads back, so it is the easiest of the
-    '            four sites to miss when applying the CurrentUser() Extra Option — and
+    '            six sites to miss when applying the CurrentUser() Extra Option — and
     '            missing it puts two names on one edit.
     ' [STANDARDS - query-style.md] a parameterised INSERT, never a recordset append: this runs
     '            inside a Data Macro's save, where a recordset append has crashed Access (fact
@@ -210,17 +210,20 @@ already gone wrong:
   starting `MSys` — are never touched, not even exported: this loop finds its work by asking which
   tables carry a data macro, and Access's own tables can answer yes. A table whose name starts
   `USys` is the *developer's* own hidden table, not Access's; it is theirs to manage, so it is left
-  alone unless they opted it in themselves by putting it in `tblAuditLogConfig`. Both are name
-  checks because the export has to be skipped too, and the ownership test below cannot run until
-  something has been exported.
+  alone unless they opted it in themselves by naming it in `AuditScopeList` (Step 4), asked through
+  `IsNamedInScopeList`, the same test the scan uses. Both are name checks because the export has to
+  be skipped too, and the ownership test below cannot run until something has been exported.
 - **A macro set that is not this generator's is backed up and left in place** (`MacroBackupIsOurs`).
   Business-logic macros of the developer's own, and any who-and-when stamping the database had
   before this system arrived, are not this tool's to throw away. The export is still taken, so the
   developer has a record of what was found either way.
 
-The trade this makes: a table whose generated macros are only the who-and-when stamping names no
-audit table, so it reads as not-ours and is left alone. That is the safe direction — the tool
-declines to strip rather than stripping something it should not have.
+**What "ours" means.** Every macro this generator writes carries a comment identifying it as the
+generator's work (`AuditMacroMarker`), whatever the macro does: the audit trail, the who-and-when
+stamping of the table's rows, or both. A set carrying that comment reads as ours and is removed. A
+set without it reads as not ours: it is backed up and left in place. So a table whose generated set
+is only the stamping carries the comment and is removed like any other set of ours. The comment is
+written only into macros this generator writes; nothing is ever written into the developer's own.
 
 ```vba
 Public Function BackupAndRemoveAllDataMacros(Optional strBackupPath As String = "", _
@@ -274,13 +277,13 @@ Public Function BackupAndRemoveAllDataMacros(Optional strBackupPath As String = 
         '            (MSys) are never ours to touch, not even to export — the query above finds
         '            tables by asking which ones carry a data macro, and Access's own can answer
         '            yes. A USys table is the DEVELOPER's own hidden table: theirs to manage, so
-        '            it is left alone unless they opted it in themselves by putting it in
-        '            tblAuditLogConfig. Both guards are on the name because the export has to be
+        '            it is left alone unless they opted it in themselves by naming it in
+        '            AuditScopeList: IsNamedInScopeList, the same test the scan uses, so the two
+        '            cannot disagree. Both guards are on the name because the export has to be
         '            skipped too, and the ownership test below cannot run without one.
         If Left$(strTableName, 4) = "MSys" Then
             Debug.Print "Skipped (Access's own system table): " & strTableName
-        ElseIf Left$(strTableName, 4) = "USys" _
-            And DCount("*", "tblAuditLogConfig", "TableName='" & strTableName & "'") = 0 Then
+        ElseIf Left$(strTableName, 4) = "USys" And Not IsNamedInScopeList(strTableName) Then
             Debug.Print "Skipped (your own system table, not opted in): " & strTableName
         Else
             Debug.Print "Processing: " & strTableName

@@ -80,10 +80,10 @@ Private Function BuildAfterInsertMacro(strTableName As String, fieldList As Coll
         ' [STANDARDS / schema Business Rule 9] Identity — AuditUser() is the PREFERRED choice.
         '            The BeforeChange stamping macro calls it because audit-columns.md does,
         '            so the log names the same person the stamped row does.
-        '            CurrentUser() is a named Extra Option: switch this and the three other
-        '            ChangedBy sites together (AfterUpdate, AfterDelete, and
-        '            BackupLongTextFieldsDM), and switch the stamping in your standards
-        '            layer too — half a change puts two names on one edit.
+        '            CurrentUser() is a named Extra Option: switch all six identity sites
+        '            together, the four ChangedBy sites (this one, AfterUpdate, AfterDelete,
+        '            BackupLongTextFieldsDM) and BuildBeforeChangeMacro's two stamps, with the
+        '            stamping in your standards layer — half a change puts two names on one edit.
         strXml = strXml & "<Action Name=""SetField"">"
         strXml = strXml & "<Argument Name=""Field"">NewAudit.ChangedBy</Argument>"
         strXml = strXml & "<Argument Name=""Value"">AuditUser()</Argument>"
@@ -234,8 +234,8 @@ Private Function BuildAfterUpdateMacro(strTableName As String, fieldList As Coll
 
             ' [STANDARDS / schema Business Rule 9] identity — see BuildAfterInsertMacro
             ' [STANDARDS / schema Business Rule 9] AuditUser() preferred choice — same person as the
-            '            stamp. CurrentUser() is an Extra Option; change all four ChangedBy
-            '            sites together, never just one.
+            '            stamp. CurrentUser() is an Extra Option; change all six identity
+            '            sites together, never just one (see BuildAfterInsertMacro).
             strXml = strXml & "<Action Name=""SetField"">"
             If booIsLongText Then
                 strXml = strXml & "<Argument Name=""Field"">tblAuditLog.ChangedBy</Argument>"

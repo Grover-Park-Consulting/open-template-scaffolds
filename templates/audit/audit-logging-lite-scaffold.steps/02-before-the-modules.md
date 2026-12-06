@@ -33,11 +33,10 @@ signed-in person's actual name rather than their Windows account. Find whatever 
 existing tracking columns, offer it by name, and say what it returns that the template's answer does
 not.
 
-**If the host's function is chosen, use it in all six places, not four.** Extra Options lists four
-sites and those four are the audit *log*. `BuildBeforeChangeMacro` calls the identity function twice
-more, for the stamped `CreatedBy` and `ModifiedBy` on the *record*. Change the log's four, leave the
-record's two, and you get two different names on one edit — the failure Extra Options already
-describes. Choosing the host's function departs from `audit-columns.md`, which names `AuditUser()`:
+**If the host's function is chosen, use it in all six places.** Extra Options lists the six: four
+write the audit *log*, and two, in `BuildBeforeChangeMacro`, stamp `CreatedBy` and `ModifiedBy` on
+the *record*. Change the log's four, leave the record's two, and you get two different names on one
+edit — the failure Extra Options already describes. Choosing the host's function departs from `audit-columns.md`, which names `AuditUser()`:
 it holds for this build and is not written back to `standards/`.
 
 **The front-end placement requirement belongs to whichever function is chosen, not to

@@ -4,9 +4,9 @@ title: Access Audit Logging (Lite) — VBA Scaffold
 domain: audit
 type: vba-scaffold
 data_macro_functions: [BackupLongTextFieldsDM, AuditUser]
-version: 0.26.0
+version: 0.26.1
 status: review
-status_fingerprint: "4acbe0eb094f"
+status_fingerprint: "fbc9c1c67a31"
 implements: audit-logging-lite-schema
 requires_tables:
   - tblAuditLog
@@ -157,7 +157,7 @@ warnings:
 
 # Access Audit Logging (Lite) — VBA Scaffold
 
-**Status last determined:** 2026-12-02.
+**Status last determined:** 2026-12-05.
 
 ## Contents
 
@@ -359,27 +359,29 @@ and no other template runs it.
   Rule 9); this option swaps it back. Choose it if your shop wants the Access user, or wants no VBA
   in the identity path at all.
 
-  **Four sites to change**, all of them in this scaffold:
+  **Six sites, all of them in this scaffold:** four write the **log**, two stamp the **record**.
 
   | Module | Procedure | What to change |
   |---|---|---|
   | `modAddDataMacros` | `BuildAfterInsertMacro` | the `NewAudit.ChangedBy` value |
   | `modAddDataMacros` | `BuildAfterUpdateMacro` | the `ChangedBy` value (both branches) |
   | `modAddDataMacros` | `BuildAfterDeleteMacro` | the `ChangedBy` value (both branches) |
-  | `modAuditLongText` | `BackupLongTextFieldsDM` | `rst!ChangedBy` |
+  | `modAuditLongText` | `BackupLongTextFieldsDM` | the `pBy` parameter's value |
+  | `modAddDataMacros` | `BuildBeforeChangeMacro` | the `CreatedBy` stamp (insert branch) |
+  | `modAddDataMacros` | `BuildBeforeChangeMacro` | the `ModifiedBy` stamp (update branch) |
 
-  **Change all four or none.** Each writes to the same `tblAuditLog.ChangedBy`, and the Long Text
-  path writes a row the After macro later reads back — so a partial change puts two different names
-  on one edit.
+  **Change all six or none.** The four log sites write to the same `tblAuditLog.ChangedBy`, and the
+  Long Text path writes a row the After macro later reads back — so a partial change puts two
+  different names on one edit. The two stamps fill the record's own `CreatedBy`/`ModifiedBy`.
 
   **One thing to decide with it.** The house `standards/audit-columns.md` calls `AuditUser()` for the
   stamped `CreatedBy`/`ModifiedBy`, and this scaffold's stamping macro follows that file. If you
-  change the four sites above and leave the standards layer alone, the **log** will say `Admin` while
-  the **record** says the real user, for the same change — a trail that disagrees with the row it
-  describes. Two coherent ways to hold it:
+  change only the four log sites, the **log** will say `Admin` while the **record** says the real
+  user, for the same change — a trail that disagrees with the row it describes. Two coherent ways to
+  hold it:
 
-  - **`CurrentUser()` everywhere** — also point your forked `audit-columns.md` at `CurrentUser()`, so
-    stamping and logging agree. Fully dependency-free for identity.
+  - **`CurrentUser()` everywhere** — all six sites, and point your forked `audit-columns.md` at
+    `CurrentUser()`, so stamping and logging agree. Fully dependency-free for identity.
   - **`AuditUser()` everywhere** — the preferred choice; change nothing.
 
   Mixed is the one to avoid, and it's the one you get by editing only half.

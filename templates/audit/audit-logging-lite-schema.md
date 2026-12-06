@@ -5,7 +5,7 @@ domain: audit
 type: table-schema
 version: 0.7.2
 status: review
-status_fingerprint: "655cca5c1461"
+status_fingerprint: "abae63ef2987"
 platform_facts: [target-file, sql-insert-truncation, data-macro-rules.rules, data-macro-rules.existing]
 steps: [01-checks, 02-tables, 03-data-macros, 04-run-the-checks]
 standards_layer: [audit-columns, naming-conventions, error-handling]
@@ -412,7 +412,7 @@ read names at all (everything inside the boundary is then decided by `IsAuditabl
    of you is consistency rather than acceptance: change it in the log **and** in your forked
    `audit-columns.md`, so stamping and logging name the same person. Done that way it is a perfectly
    coherent build with no VBA in the identity path at all. Done halfway it is the two-name problem
-   above. The scaffold's Extra Option lists all four sites and says so.
+   above. The scaffold's Extra Option lists all six sites and says so.
 
    **It must never return an empty string.** `Environ$("USERNAME")` comes back empty in some contexts
    — a scheduled task, a service account, a locked-down profile — and `CreatedBy` is `Required`, so an
@@ -468,7 +468,7 @@ read names at all (everything inside the boundary is then decided by `IsAuditabl
 - **`CurrentUser()` identity instead of `AuditUser()`** — the Access-session user, and no VBA in the
   identity path. `AuditUser()` is the default (Business Rule 9); this swaps it back. Coherent only if
   applied to the log **and** to your forked `audit-columns.md` stamping, so both name the same person
-  — the paired scaffold's matching Extra Option lists the four call sites and the consequence of
+  — the paired scaffold's matching Extra Option lists the six call sites and the consequence of
   changing only some of them.
 - **Audit trail viewer** — a read-only form/report over `tblAuditLog` filtered by table, record,
   date range, or user. Nothing in this template set shows the trail to a user; it only writes it.

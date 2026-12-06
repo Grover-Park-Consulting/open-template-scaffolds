@@ -14,7 +14,9 @@ Reads the (reviewed) config, groups fields by table, and calls `CreateAllDataMac
 Re-runnable: reloading a table's macro XML replaces what was there (schema Business Rule 7).
 
 **Returns a per-table report as text**, in addition to the summary `MsgBox` — one line per table
-(`OK`, `SKIPPED`, or `ERROR: ...`), the same detail `CreateAllDataMacros` sends to `Debug.Print`.
+(`OK`, `SKIPPED`, `REMOVED`, or `ERROR: ...`), the same detail `CreateAllDataMacros` sends to
+`Debug.Print`. Each is counted under its own name in the summary; an answer it does not recognise is
+counted as failed, never as built.
 Call it as `sResult = Four_GenerateAllAuditDataMacros(True)` to read that report directly with no
 dialog, so a script or an AI assistant facilitating the build can see which tables actually
 succeeded without adding a diagnostic wrapper of its own. `booSilent` is passed down into
@@ -61,6 +63,7 @@ Public Function Four_GenerateAllAuditDataMacros(Optional booSilent As Boolean = 
     Dim lngBuiltCount As Long
     Dim lngSkipCount As Long
     Dim lngFailCount As Long
+    Dim lngRemovedCount As Long
     Dim vCurrentTable As Variant
     Dim strTableResult As String
     Dim strSummary As String
@@ -166,6 +169,7 @@ Public Function Four_GenerateAllAuditDataMacros(Optional booSilent As Boolean = 
     lngBuiltCount = 0
     lngSkipCount = 0
     lngFailCount = 0
+    lngRemovedCount = 0
     For Each vCurrentTable In dictTables.Keys
         strTableName = CStr(vCurrentTable)
         Set fieldList = dictTables(strTableName)
@@ -178,18 +182,24 @@ Public Function Four_GenerateAllAuditDataMacros(Optional booSilent As Boolean = 
         '            other five. But it means the number of tables processed says nothing
         '            about how many were built, and a summary reporting the first as though
         '            it were the second tells the developer a partial run succeeded.
+        '            Each outcome is named, built included: a fifth answer added later then
+        '            falls to the Case Else below and is counted as failed, never as built.
         Select Case True
-            Case Left$(strTableResult, 5) = "ERROR"
-                lngFailCount = lngFailCount + 1
+            Case Left$(strTableResult, 2) = "OK"
+                lngBuiltCount = lngBuiltCount + 1
             Case Left$(strTableResult, 7) = "SKIPPED"
                 lngSkipCount = lngSkipCount + 1
+            Case Left$(strTableResult, 7) = "REMOVED"
+                lngRemovedCount = lngRemovedCount + 1
             Case Else
-                lngBuiltCount = lngBuiltCount + 1
+                lngFailCount = lngFailCount + 1
         End Select
     Next vCurrentTable
 
     strSummary = lngTableCount & " table(s) processed: " & lngBuiltCount & " built"
     If lngSkipCount > 0 Then strSummary = strSummary & ", " & lngSkipCount & " skipped"
+    If lngRemovedCount > 0 Then strSummary = strSummary & ", " & lngRemovedCount & _
+        " with their audit removed (nothing left to audit or stamp)"
     strSummary = strSummary & ", " & lngFailCount & " failed."
     ' [SCAFFOLD] On a failure, say what state the failed tables are in and what to do — the
     '            developer is reading this in a dialog, not in the report, and the commonest
