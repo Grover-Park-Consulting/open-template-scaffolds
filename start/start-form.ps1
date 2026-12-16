@@ -159,8 +159,11 @@ try {
     $form.Text = 'Open Template Scaffolds'
     $form.ClientSize = New-Object System.Drawing.Size($width, $height)
     $form.StartPosition = 'CenterScreen'
-    $form.FormBorderStyle = 'FixedSingle'
-    $form.MaximizeBox = $false
+    # Resizable and maximizable; the minimum keeps the banner and the controls below the cards apart.
+    $form.FormBorderStyle = 'Sizable'
+    $form.MaximizeBox = $true
+    $form.MinimumSize = New-Object System.Drawing.Size(
+        ([Math]::Min($form.Width, 720)), ([Math]::Min($form.Height, 520)))
     $form.MinimizeBox = [bool]$Parked
     $form.ShowInTaskbar = $true
     $form.Icon = [System.Drawing.SystemIcons]::Information
@@ -176,6 +179,7 @@ try {
     $bannerLabel.AutoSize = $false
     $bannerLabel.TextAlign = 'MiddleCenter'
     $bannerLabel.SetBounds(0, 10, $width, 110)
+    $bannerLabel.Anchor = 'Top, Left, Right'
     $form.Controls.Add($bannerLabel)
 
     $title = New-Object System.Windows.Forms.Label
@@ -184,6 +188,7 @@ try {
     $title.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 20)
     $title.AutoSize = $false
     $title.SetBounds($margin, 126, ($width - 2 * $margin), 44)
+    $title.Anchor = 'Top, Left, Right'
     $form.Controls.Add($title)
 
     $buttonHeight = 64
@@ -195,14 +200,22 @@ try {
     $panel.WrapContents = $false
     $panel.AutoScroll = $true
     $panel.SetBounds($margin, $panelTop, ($width - 2 * $margin), ($goTop - $panelTop - 6))
+    $panel.Anchor = 'Top, Bottom, Left, Right'
     $form.Controls.Add($panel)
     foreach ($l in $labels) { $panel.Controls.Add($l) }
+    # Rewrap the cards to the panel's width when the window is resized; skipped while minimized.
+    $panel.Add_Resize({
+        $w = $panel.Width - 36
+        if ($w -lt 200) { return }
+        foreach ($l in $labels) { $l.MaximumSize = New-Object System.Drawing.Size($w, 0) }
+    })
 
     $go = New-Object System.Windows.Forms.Label
     $go.Text = $text['Line above the button']
     $go.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 13)
     $go.AutoSize = $false
     $go.SetBounds($margin, $goTop, ($width - 2 * $margin), 62)
+    $go.Anchor = 'Bottom, Left, Right'
     $form.Controls.Add($go)
 
     $count = New-Object System.Windows.Forms.Label
@@ -211,6 +224,7 @@ try {
     $count.AutoSize = $false
     $count.TextAlign = 'MiddleCenter'
     $count.SetBounds($margin, $countTop, ($width - 2 * $margin), 30)
+    $count.Anchor = 'Bottom, Left, Right'
     $form.Controls.Add($count)
 
     $button = New-Object System.Windows.Forms.Button
@@ -218,6 +232,7 @@ try {
     else         { $button.Text = $text['Button label'] }
     $button.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 17)
     $button.SetBounds(([int](($width - 440) / 2)), $buttonTop, 440, $buttonHeight)
+    $button.Anchor = 'Bottom'
     $button.BackColor = $accent
     $button.ForeColor = [System.Drawing.Color]::White
     $button.FlatStyle = 'Flat'
