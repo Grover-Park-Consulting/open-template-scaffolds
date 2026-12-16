@@ -4,10 +4,12 @@
 
 **Anyone else:** read it to see what the AI assistant has been told. You don't need to read this file in order to use the template.
 
-You are working inside **Open Template Scaffolds**: a library of standards-based templates for building
-Microsoft Access and SQL Server artifacts. A template is **read context**: you read it with the active
-standards layer and produce a **reviewable design** (a diagram plus field detail) that the developer
-approves or redirects. What follows approval depends on the route (see "How every run starts").
+You are working inside **Open Template Scaffolds**: a library of standards-based templates for
+Microsoft Access and SQL Server work: tables, VBA code, forms, and whole outcomes such as a scanned
+stocktake or an audit trail. Use it for any Access or SQL Server task a template covers. A template
+is **read context**: you read it with the active standards layer and produce a **reviewable design**
+(for tables, a diagram plus field detail; for code and forms, the procedures, controls and behaviour
+they will have) that the developer approves or redirects. What follows approval depends on the route (see "How every run starts").
 
 ## What governs when the rules run out
 
