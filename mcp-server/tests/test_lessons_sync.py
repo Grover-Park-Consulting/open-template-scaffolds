@@ -17,7 +17,7 @@ import lessons_sync as ls  # noqa: E402
 class ReadTextLessons(unittest.TestCase):
     def test_seed_set_parses(self):
         mechanisms, lessons, text_hash = ls.read_text_lessons(ls.DEFAULT_LESSONS)
-        self.assertEqual(len(lessons), 29)
+        self.assertEqual(len(lessons), 30)
         self.assertEqual({m["name"] for m in mechanisms if m["always"]}, {"error-handling", "vba-generation", "build-verification"})
         names = {m["name"] for m in mechanisms}
         for lesson in lessons:
@@ -63,7 +63,7 @@ class EnsureIndexWithoutDatabase(unittest.TestCase):
             result = ls.ensure_index(ls.DEFAULT_LESSONS, Path(tmp) / "store")  # isolate_lessons: no PowerShell
         self.assertEqual(result["status"], "from-text")
         self.assertIn("PowerShell was not found", result["message"])
-        self.assertEqual(len(result["index"]["lessons"]), 28)   # 29 lessons, one inactive
+        self.assertEqual(len(result["index"]["lessons"]), 29)   # 30 lessons, one inactive
 
     def test_no_engine_falls_back_to_text(self):
         shells = isolate_lessons.REAL_POWERSHELLS()
@@ -80,7 +80,7 @@ class EnsureIndexWithoutDatabase(unittest.TestCase):
                 ls.SCRIPT, ls._powershells = original
         self.assertEqual(result["status"], "from-text")
         self.assertIn("not available", result["message"])
-        self.assertEqual(len(result["index"]["lessons"]), 28)   # 29 lessons, one inactive
+        self.assertEqual(len(result["index"]["lessons"]), 29)   # 30 lessons, one inactive
 
     def test_missing_lessons_folder_is_reported_not_raised(self):
         with tempfile.TemporaryDirectory() as tmp:
