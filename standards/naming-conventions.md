@@ -100,6 +100,14 @@ to add. On a match, rename the new procedure or stop and ask. Call a procedure t
 than one place with its module's name in front (`modName.ProcedureName`) or, for a referenced
 library, the library's name in front.
 
+### 1.4 A procedure that serves one form stays in that form, or carries its domain in its name
+
+Put logic that only one form uses in that form's module, declared Private. Where it must be Public
+in a standard module, put its domain at the front of its name and its module's (`OrderListFilterWhere`
+in `modOrderList`), and the same for its Enum and the Enum's members. Give a general name only to a
+helper that more than one domain uses, in a module of its own. A general name on single-form logic
+compiles today and collides the day a second form needs the same kind of procedure.
+
 ---
 
 ## 2. Lookup tables

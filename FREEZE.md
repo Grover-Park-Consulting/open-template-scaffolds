@@ -310,6 +310,9 @@ so an assistant doesn't mistake old grounds for new permission:
   that a `vba-scaffold` or `form-spec` defers its checklist to an outcome-first template), §9.5 rule 6
   and new §9.6, the `form-spec` checklist in a `route: both` step. Grounds: the 2026-11-24 form runs
   had no checks to hand over, and step 2 of both form templates contradicted the method.
+- 2026-12-17, approved by George: `standards/naming-conventions.md`, new §1.4, a procedure that serves
+  one form stays Private in it or carries its domain in its name. Grounds: in 4 of Josef Pötzl's 6
+  OTS runs, one form's logic went into public procedures with general names. An addition.
 
 **None of these lifts generalize.** A lift granted for one file, one row, or one addition is not
 evidence the freeze is loosening generally — get a fresh ruling for the next edit, every time.
