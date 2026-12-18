@@ -1,5 +1,5 @@
 ---
-id: combo-binds-to-the-key
+id: bound-column-is-the-key
 mechanism: form-building
 kind: guardrail
 confidence: Observed
