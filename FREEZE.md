@@ -7,11 +7,10 @@ freely.
 
 ## The rule
 
-> **On the `v2` branch, the freeze is lifted for every file, for as long as version 2 is being
-> built.** George, 2026-11-28: "For V2, permanently lift the freeze on our documents while we're
-> making significant improvements to it." Edits there still need George's approval of the text, as
-> every edit does; they need no lift and no entry below. The freeze still applies on `main`. When
-> version 2 is released, George decides which files are frozen again.
+> **Version 2 moves onto `main`. The freeze stays lifted on `main` and `v2` until George decides, at
+> the v1.0.0 release, which files are frozen again.** George, 2026-11-28: "For V2, permanently lift
+> the freeze on our documents while we're making significant improvements to it." Edits still need
+> George's approval of the text, as every edit does; they need no lift and no entry below.
 
 The files listed under **Frozen files** carry a soft freeze, set by George on 2026-08-26 after a
 file-by-file readability pass. His own words at the time: *"I am very happy with the current
