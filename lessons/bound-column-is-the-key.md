@@ -10,7 +10,7 @@ evidence: Tested by tool on 2026-12-17 with a three-column row source (key, name
 environment:
 - Access, Microsoft 365, 32-bit, tested by tool 2026-12-17.
 sources:
-- Josef Pötzl's agent experiment, report section 6.2 (https://github.com/AccessCodeLib)
+- Josef Pötzl's agent experiment, report section 5.2, point 4 (https://github.com/AccessCodeLib)
 - George, binding to the shown value on purpose (a common newcomer choice); the key, not column order, decides the binding
 - George, test database BoundColumn_2026-12-17
 confirmations:
