@@ -15,7 +15,7 @@ A **mechanism** is the part of Access or the build process a lesson is about. Le
 | split-database | Front end and back end in separate files, links between them. | linked tables, back end | no |
 | host-adoption | Fitting a template onto a database that already exists. | existing database | no |
 | ace-sql | What the Access database engine's SQL accepts and refuses. | Access SQL, Jet SQL | no |
-| form-building | Creating forms and controls by tool. | form creation | no |
+| form-building | Creating forms and controls by tool. | form creation, form, forms, controls | no |
 | data-macro | Table-level macros written as generated XML. | data macros, AXL | no |
 
 To add a row: the AI assistant checks this table first and reuses a row when one fits. When none fits, it proposes a row (name, description, why no existing row covers it) and the developer approves it with the lessons.
