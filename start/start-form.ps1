@@ -11,10 +11,9 @@
 #   start-form.ps1 -Close                closes the parked copy (end of the run)
 #   start-form.ps1 -Parked               internal: the parked copy itself; started by the first showing
 #
-# Exit codes:  0 = continued, brought forward, or closed   1 = window closed without continuing
-#              2 = timed out                                3 = skipped (no desktop, forms unavailable,
-#                                                               or text unreadable)
-# The one line it prints says which, so a caller can read the outcome without the exit code.
+# Exit codes:  0 = the form did its job, however it ended (continued, timed out, closed, brought forward)
+#              3 = skipped (no desktop, forms unavailable, or text unreadable)
+# The one line it prints says which outcome it was. Callers report any other code as a failure.
 # The caller sets -TimeoutSeconds below its own command limit, so the script ends itself first.
 param(
     [int]$TimeoutSeconds = 100,
@@ -283,14 +282,13 @@ try {
 
     if ($result -ne [System.Windows.Forms.DialogResult]::OK -and -not $script:timedOut) {
         Write-Output 'start-form: closed without continuing'
-        exit 1
+        exit 0
     }
     $child = Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -PassThru -ArgumentList @(
         '-NoProfile', '-WindowStyle', 'Hidden', '-File', ('"' + $PSCommandPath + '"'),
         '-Parked', '-TextPath', ('"' + $TextPath + '"'))
     $how = if ($script:timedOut) { 'timed out' } else { 'continued' }
     Write-Output ('start-form: ' + $how + '; parked on the taskbar (process ' + $child.Id + ')')
-    if ($script:timedOut) { exit 2 }
     exit 0
 }
 catch {
