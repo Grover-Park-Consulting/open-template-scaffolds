@@ -1,6 +1,6 @@
 # Optional dependency for the check_compatibility tool only (B3-14).
 #
-# The core server runs on requirements.txt (mcp + pyyaml) alone. Install this
+# The core server runs on requirements.txt (fastmcp + pyyaml) alone. Install this
 # extra file only if you want check_compatibility to open a live Access
 # database and confirm its tables/fields match a template's requirements.
 #

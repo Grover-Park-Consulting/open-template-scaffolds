@@ -51,17 +51,22 @@ if ($verNum -lt [version]'3.10.0') {
 }
 
 # --- 2. Install dependencies -------------------------------------------------
-Write-Head "2. Installing dependencies (mcp, pyyaml)"
+Write-Head "2. Installing dependencies (fastmcp, pyyaml)"
 $req = Join-Path $ServerDir 'requirements.txt'
+$installed = $false
 try {
     & python -m pip install -r $req
-    Write-Host "Dependencies installed." -ForegroundColor Green
+    $installed = ($LASTEXITCODE -eq 0)   # a failed pip sets the exit code; it does not raise an error
 }
 catch {
-    Write-Host "pip install reported a problem:" -ForegroundColor Red
     Write-Host $_ -ForegroundColor Red
-    Write-Host "Fix the pip error above, then re-run setup.ps1. (The config below is still correct.)" -ForegroundColor Yellow
 }
+if (-not $installed) {
+    Write-Host "The dependencies were not installed, so the server cannot be relied on to start." -ForegroundColor Red
+    Write-Host "Nothing was registered. Fix the pip error above, then re-run setup.ps1." -ForegroundColor Yellow
+    exit 1
+}
+Write-Host "Dependencies installed." -ForegroundColor Green
 
 # --- 3. Print ready-to-use configuration ------------------------------------
 Write-Head "3. Register the server with your AI client"

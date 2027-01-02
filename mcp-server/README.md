@@ -59,7 +59,7 @@ No guessing, no editing a placeholder path.
 Then follow along with what it prints. **It never changes a client config for you.** It only shows you what to
 paste, so nothing on your machine is altered without your say-so.
 
-*Prefer to do it by hand?* Entering in the terminal `pip install -r requirements.txt` from this folder installs the only two dependencies (`mcp` and `pyyaml`, both pure Python, cross-platform).
+*Prefer to do it by hand?* Entering in the terminal `pip install -r requirements.txt` from this folder installs the only two dependencies (`fastmcp` and `pyyaml`, both pure Python, cross-platform).
 After the setup, follow the registration steps below.
 
 ## Registering the server with your AI client
@@ -121,7 +121,7 @@ the command; the tools appear).
 
 ## Dependencies and your own copy
 
-The **core tools** (discovery, `get_template`, `validate`) need only `mcp` + `pyyaml` — nothing
+The **core tools** (discovery, `get_template`, `validate`) need only `fastmcp` + `pyyaml` — nothing
 platform-specific, so **your copy runs anywhere Python does.**
 
 There is one exception: `check_compatibility`. Reading an Access `.accdb` requires an Access driver (Windows + ACE), so `check_compatibility` is an **optional** capability that quietly does nothing when the required Access driver isn't installed. The easy-to-copy core never depends on it. Given that you are installing the OTS library of Access templates, it's highly likely you'll already have the required Access driver available.
